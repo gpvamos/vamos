@@ -77,6 +77,15 @@
     </div>
 
     <section id="panel-leaderboard" class="hidden space-y-4">
+      <!-- Match Session Info Card -->
+      <div id="rankings-session-meta" class="hidden bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div id="rankings-meta-title" class="text-sm font-extrabold text-slate-900 truncate"></div>
+          <div id="rankings-meta-sub" class="text-xs text-slate-500 mt-0.5 truncate"></div>
+        </div>
+        <span id="rankings-meta-id" class="hidden text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0"></span>
+      </div>
+
       <!-- Viewer Identity Pill & Refresh -->
       <div id="viewer-identity-bar" class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl border border-slate-200 px-3.5 py-2 shadow-xs">
         <div class="text-xs text-slate-600">
@@ -177,6 +186,12 @@
       longestRally: null
     };
 
+    function formatDateDDMMYYYY(dateStr) {
+      if (!dateStr) return '';
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : String(dateStr);
+    }
+
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -254,7 +269,14 @@
         targetPoints: obj.t || 4,
         rounds,
         matchFinished: obj.m === 1,
-        standingsSort: obj.s === 1 ? 'points' : 'wtl'
+        standingsSort: obj.s === 1 ? 'points' : 'wtl',
+        sessionMeta: Array.isArray(obj.sm) ? {
+          title: obj.sm[0] || '',
+          location: obj.sm[1] || '',
+          date: obj.sm[2] || '',
+          time: obj.sm[3] || '',
+          initialized: true
+        } : { title: '', location: '', date: '', time: '', initialized: false }
       };
     }
 
@@ -741,8 +763,34 @@
         targetPoints: decoded.targetPoints,
         rounds: decoded.rounds,
         matchFinished: decoded.matchFinished,
-        standingsSort: decoded.standingsSort
+        standingsSort: decoded.standingsSort,
+        sessionMeta: decoded.sessionMeta || null
       };
+      const metaBox = document.getElementById('rankings-session-meta');
+      const metaIdEl = document.getElementById('rankings-meta-id');
+      if (state.sessionMeta && state.sessionMeta.initialized) {
+        metaBox.classList.remove('hidden');
+        document.getElementById('rankings-meta-title').textContent = state.sessionMeta.title || 'Match Rankings';
+        const subEl = document.getElementById('rankings-meta-sub');
+        const loc = (state.sessionMeta.location || '').trim();
+        const restParts = [formatDateDDMMYYYY(state.sessionMeta.date), state.sessionMeta.time].filter(Boolean).map(escapeHtml).join(' · ');
+        if (loc) {
+          const isUrl = /^https?:\/\//i.test(loc);
+          const mapsUrl = isUrl ? loc : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`;
+          const locLabel = isUrl ? 'Google Maps Location' : escapeHtml(loc);
+          subEl.innerHTML = `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-0.5 font-semibold text-emerald-700 hover:underline">📍 ${locLabel}</a>${restParts ? ' · ' + restParts : ''}`;
+        } else {
+          subEl.textContent = restParts;
+        }
+        if (activeSessionId) {
+          metaIdEl.textContent = `Match ID: ${activeSessionId}`;
+          metaIdEl.classList.remove('hidden');
+        } else {
+          metaIdEl.classList.add('hidden');
+        }
+      } else {
+        metaBox.classList.add('hidden');
+      }
       recalculateStats();
       document.getElementById('empty-state').classList.add('hidden');
 

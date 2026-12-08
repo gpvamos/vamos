@@ -87,7 +87,7 @@
             <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
           </svg>
         </button>
-        <button id="btn-reset-rounds" type="button" title="Reset Rounds & Scores" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition">
+        <button id="btn-reset-rounds" type="button" title="Reset Rounds & Scores" class="inline-flex items-center justify-center gap-1.5 px-2.5 h-9 rounded-lg bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold transition shadow-xs">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
             <path d="M3 3v5h5"></path>
@@ -109,6 +109,79 @@
       <button id="btn-exit-shared" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
         Start My Own Session
       </button>
+    </div>
+
+    <!-- Session Setup Landing Page -->
+    <section id="landing-session-gate" class="hidden max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+      <div class="text-center space-y-1">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">New Match Session</span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Setup Your Session</h2>
+        <p class="text-xs sm:text-sm text-slate-500">Fill in match details to generate a dedicated session token.</p>
+      </div>
+      <form id="form-landing-session" class="space-y-3">
+        <div>
+          <label for="input-session-title" class="block text-xs font-bold text-slate-700 mb-1">1. Match Title</label>
+          <input id="input-session-title" type="text" required placeholder="e.g. Sunday Morning Padel" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="input-session-location" class="block text-xs font-bold text-slate-700">2. Location</label>
+            <a id="link-preview-maps" href="#" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] font-bold text-emerald-700 hover:underline">📍 Check Location ↗</a>
+          </div>
+          <input id="input-session-location" type="text" required placeholder="e.g. Gerbang Palem Court (or paste Maps link)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="input-session-date" class="block text-xs font-bold text-slate-700 mb-1">3. Date</label>
+            <input id="input-session-date" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-bold text-slate-700">4. Session Time (24h)</label>
+              <span id="session-time-preview" class="text-xs font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">08:00 - 10:00</span>
+            </div>
+            <input id="input-session-time" type="hidden" value="08:00 - 10:00" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <!-- Start Time Roulette -->
+              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-2">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center mb-1">Start</div>
+                <div class="relative h-[108px] flex items-center justify-center overflow-hidden rounded-lg bg-white border border-slate-200/80">
+                  <div class="pointer-events-none absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-lg bg-emerald-50/90 border border-emerald-200"></div>
+                  <div id="wheel-start-hour" class="wheel-col relative z-10 flex-1 h-full overflow-y-auto snap-y snap-mandatory no-scrollbar py-[36px] text-center" style="touch-action: pan-y;"></div>
+                  <span class="relative z-10 font-mono font-extrabold text-slate-400 text-sm px-0.5">:</span>
+                  <div id="wheel-start-min" class="wheel-col relative z-10 flex-1 h-full overflow-y-auto snap-y snap-mandatory no-scrollbar py-[36px] text-center" style="touch-action: pan-y;"></div>
+                  <div class="pointer-events-none absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-white/95 to-transparent z-20"></div>
+                  <div class="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-white/95 to-transparent z-20"></div>
+                </div>
+              </div>
+              <!-- End Time Roulette -->
+              <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-2">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center mb-1">End</div>
+                <div class="relative h-[108px] flex items-center justify-center overflow-hidden rounded-lg bg-white border border-slate-200/80">
+                  <div class="pointer-events-none absolute inset-x-1 top-1/2 -translate-y-1/2 h-[36px] rounded-lg bg-emerald-50/90 border border-emerald-200"></div>
+                  <div id="wheel-end-hour" class="wheel-col relative z-10 flex-1 h-full overflow-y-auto snap-y snap-mandatory no-scrollbar py-[36px] text-center" style="touch-action: pan-y;"></div>
+                  <span class="relative z-10 font-mono font-extrabold text-slate-400 text-sm px-0.5">:</span>
+                  <div id="wheel-end-min" class="wheel-col relative z-10 flex-1 h-full overflow-y-auto snap-y snap-mandatory no-scrollbar py-[36px] text-center" style="touch-action: pan-y;"></div>
+                  <div class="pointer-events-none absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-white/95 to-transparent z-20"></div>
+                  <div class="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-white/95 to-transparent z-20"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition">
+          Start Session →
+        </button>
+      </form>
+    </section>
+
+    <!-- Active Session Info Bar -->
+    <div id="session-info-bar" class="hidden bg-white rounded-2xl border border-slate-200 px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div id="session-bar-title" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate"></div>
+        <div id="session-bar-meta" class="text-[11px] text-slate-500 truncate"></div>
+      </div>
+      <span id="session-bar-token" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0"></span>
     </div>
 
     <!-- 4 Navigation Tabs -->
@@ -536,7 +609,7 @@
         </button>
       </div>
       <p class="text-xs text-slate-600 mb-3">
-        This will clear all rounds, scores, and leaderboard stats. Enter code <strong class="text-slate-900">1234</strong> to continue.
+        Enter code <strong class="text-slate-900">1234</strong>, then choose whether to reset scores for this session or start a brand-new game session.
       </p>
       <form id="form-reset-confirm" class="space-y-3">
         <div>
@@ -554,9 +627,16 @@
             Incorrect code. Please enter 1234.
           </p>
         </div>
-        <div class="flex justify-end gap-2">
-          <button id="btn-cancel-reset" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white">Reset Session</button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button id="btn-confirm-reset-session" type="button" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+            Reset This Session
+          </button>
+          <button id="btn-confirm-new-game" type="button" class="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white transition">
+            New Game
+          </button>
+        </div>
+        <div class="flex justify-end">
+          <button id="btn-cancel-reset" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100">Cancel</button>
         </div>
       </form>
     </div>
@@ -630,7 +710,7 @@
       />
       <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
         <button id="btn-close-share-2" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Close</button>
-        <button id="btn-native-share" type="button" class="hidden px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white">Share App</button>
+        <button id="btn-native-share" type="button" class="hidden px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white">Share to…</button>
         <button id="btn-copy-share-text" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Copy Link</button>
       </div>
     </div>
@@ -673,7 +753,8 @@
       prioritizeLeastMatch: true,
       matchStarted: false,
       longestRally: null,
-      sessionId: ''
+      sessionId: '',
+      sessionMeta: { title: '', location: '', date: '', time: '', initialized: false }
     };
     const FIREBASE_DB_URL = 'https://vamos-app-26-default-rtdb.asia-southeast1.firebasedatabase.app';
     let fbSyncTimer = null;
@@ -741,6 +822,7 @@
 
     function initDefaultData() {
       state.sessionId = genSessionId();
+      state.sessionMeta = { title: '', location: '', date: '', time: '', initialized: false };
       state.players = [];
       state.fixedPairs = [];
       state.courts = 1;
@@ -796,7 +878,13 @@
         t: state.targetPoints,
         m: state.matchFinished ? 1 : 0,
         s: state.standingsSort === 'points' ? 1 : 0,
-        tf: isTeamFormat() ? 1 : 0
+        tf: isTeamFormat() ? 1 : 0,
+        sm: state.sessionMeta && state.sessionMeta.initialized ? [
+          state.sessionMeta.title || '',
+          state.sessionMeta.location || '',
+          state.sessionMeta.date || '',
+          state.sessionMeta.time || ''
+        ] : null
       };
     }
 
@@ -838,7 +926,14 @@
         targetPoints: obj.t || 4,
         rounds,
         matchFinished: obj.m === 1,
-        standingsSort: obj.s === 1 ? 'points' : 'wtl'
+        standingsSort: obj.s === 1 ? 'points' : 'wtl',
+        sessionMeta: Array.isArray(obj.sm) ? {
+          title: obj.sm[0] || '',
+          location: obj.sm[1] || '',
+          date: obj.sm[2] || '',
+          time: obj.sm[3] || '',
+          initialized: true
+        } : { title: '', location: '', date: '', time: '', initialized: false }
       };
     }
 
@@ -940,7 +1035,16 @@
               prioritizeLeastMatch: parsed.prioritizeLeastMatch !== undefined ? Boolean(parsed.prioritizeLeastMatch) : true,
               matchStarted: Boolean(parsed.matchStarted),
               longestRally: null,
-              sessionId: parsed.sessionId || genSessionId()
+              sessionId: parsed.sessionId || genSessionId(),
+              sessionMeta: parsed.sessionMeta && parsed.sessionMeta.initialized
+                ? parsed.sessionMeta
+                : {
+                    title: parsed.sessionMeta?.title || '',
+                    location: parsed.sessionMeta?.location || '',
+                    date: parsed.sessionMeta?.date || '',
+                    time: parsed.sessionMeta?.time || '',
+                    initialized: Boolean(parsed.players && parsed.players.length > 0)
+                  }
             };
             recalculateStats();
             state.matchFinished = false;
@@ -1765,13 +1869,34 @@
     }
 
     function resetSession() {
-      state.sessionId = genSessionId();
       state.matchFinished = false;
       state.matchStarted = false;
       state.rounds = [];
+      state.longestRally = null;
       recalculateStats();
       generateRound(false);
-      showToast('Session reset to Round 1.');
+      showToast('This session has been reset to Round 1.');
+    }
+
+    function startNewGameSession() {
+      initDefaultData();
+      state.activeTab = 'live';
+      selectedSwitch = null;
+      viewedRoundIndex = 0;
+      const tEl = document.getElementById('input-session-title');
+      const lEl = document.getElementById('input-session-location');
+      const tmEl = document.getElementById('input-session-time');
+      const dEl = document.getElementById('input-session-date');
+      if (tEl) tEl.value = '';
+      if (lEl) lEl.value = '';
+      initTimeRoulette('08', '00', '10', '00');
+      if (dEl) {
+        const now = new Date();
+        dEl.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+      showToast('Ready for a New Game session!');
     }
 
     function buildShareSummaryText() {
@@ -1865,6 +1990,12 @@
         showToast('Could not copy automatically.');
       }
       document.body.removeChild(ta);
+    }
+
+    function formatDateDDMMYYYY(dateStr) {
+      if (!dateStr) return '';
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr).trim());
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : String(dateStr);
     }
 
     function escapeHtml(str) {
@@ -2644,6 +2775,51 @@
     }
 
     function renderTabs() {
+      const needsLanding = !isSharedView && !(state.sessionMeta && state.sessionMeta.initialized);
+      const landingEl = document.getElementById('landing-session-gate');
+      const infoBar = document.getElementById('session-info-bar');
+      const mainNav = document.querySelector('nav[aria-label="Main Tabs"]');
+
+      if (needsLanding) {
+        const dateInput = document.getElementById('input-session-date');
+        if (dateInput && !dateInput.value) {
+          const now = new Date();
+          dateInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+        landingEl.classList.remove('hidden');
+        requestAnimationFrame(() => initTimeRoulette(wheelState.sh, wheelState.sm, wheelState.eh, wheelState.em));
+        infoBar.classList.add('hidden');
+        if (mainNav) mainNav.classList.add('hidden');
+        document.getElementById('panel-live').classList.add('hidden');
+        document.getElementById('panel-leaderboard').classList.add('hidden');
+        document.getElementById('panel-players').classList.add('hidden');
+        document.getElementById('panel-settings').classList.add('hidden');
+        document.getElementById('shared-view-banner').classList.add('hidden');
+        document.getElementById('btn-reset-rounds').classList.add('hidden');
+        document.getElementById('btn-share-summary').classList.add('hidden');
+        return;
+      }
+
+      landingEl.classList.add('hidden');
+      if (!isSharedView && state.sessionMeta && state.sessionMeta.initialized) {
+        infoBar.classList.remove('hidden');
+        document.getElementById('session-bar-title').textContent = state.sessionMeta.title || 'Padel / Tennis Session';
+        const metaEl = document.getElementById('session-bar-meta');
+        const loc = (state.sessionMeta.location || '').trim();
+        const restParts = [formatDateDDMMYYYY(state.sessionMeta.date), state.sessionMeta.time].filter(Boolean).map(escapeHtml).join(' · ');
+        if (loc) {
+          const isUrl = /^https?:\/\//i.test(loc);
+          const mapsUrl = isUrl ? loc : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc)}`;
+          const locLabel = isUrl ? 'Google Maps Location' : escapeHtml(loc);
+          metaEl.innerHTML = `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-0.5 font-semibold text-emerald-700 hover:underline">📍 ${locLabel}</a>${restParts ? ' · ' + restParts : ''}`;
+        } else {
+          metaEl.textContent = restParts;
+        }
+        document.getElementById('session-bar-token').textContent = `Match ID: ${ensureSessionId()}`;
+      } else {
+        infoBar.classList.add('hidden');
+      }
+
       if (isSharedView) {
         state.activeTab = 'leaderboard';
       }
@@ -2656,12 +2832,8 @@
       document.getElementById('panel-live').classList.toggle('hidden', state.activeTab !== 'live');
       document.getElementById('panel-leaderboard').classList.toggle('hidden', state.activeTab !== 'leaderboard');
       document.getElementById('panel-players').classList.toggle('hidden', state.activeTab !== 'players');
-      if (isSharedView) {
-        state.activeTab = 'leaderboard';
-      }
       document.getElementById('panel-settings').classList.toggle('hidden', state.activeTab !== 'settings');
       document.getElementById('shared-view-banner').classList.toggle('hidden', !isSharedView);
-      const mainNav = document.querySelector('nav[aria-label="Main Tabs"]');
       if (mainNav) mainNav.classList.toggle('hidden', isSharedView);
       document.getElementById('btn-reset-rounds').classList.toggle('hidden', isSharedView);
       document.getElementById('btn-share-summary').classList.toggle('hidden', isSharedView);
@@ -3094,13 +3266,31 @@
     document.getElementById('btn-close-share').addEventListener('click', closeShareModal);
     document.getElementById('btn-close-share-2').addEventListener('click', closeShareModal);
     document.getElementById('btn-copy-share-text').addEventListener('click', () => {
-      copyTextToClipboard(inputShareLink.value, 'Short Rankings link copied!');
+      copyTextToClipboard(buildNativeShareText(inputShareLink.value), 'Rankings message & link copied!');
     });
+    function buildNativeShareText(linkUrl) {
+      const meta = state.sessionMeta || {};
+      const lines = [];
+      lines.push(`🎾 *${meta.title || 'VAMOS! Match Rankings'}*`);
+      if (meta.location) {
+        lines.push(`📍 ${meta.location}`);
+      }
+      const dateFormatted = formatDateDDMMYYYY(meta.date);
+      const dt = [dateFormatted, meta.time].filter(Boolean).join(' · ');
+      if (dt) {
+        lines.push(`📅 ${dt}`);
+      }
+      lines.push('');
+      lines.push(`Check live standings at ${linkUrl}`);
+      return lines.join('\n');
+    }
+
     btnNativeShare.addEventListener('click', () => {
       if (navigator.share) {
+        const meta = state.sessionMeta || {};
         navigator.share({
-          title: 'VAMOS! — Rankings',
-          url: inputShareLink.value
+          title: meta.title || 'VAMOS! — Rankings',
+          text: buildNativeShareText(inputShareLink.value)
         }).catch(() => {});
       }
     });
@@ -3136,15 +3326,140 @@
     document.getElementById('btn-close-reset').addEventListener('click', closeResetModal);
     document.getElementById('btn-cancel-reset').addEventListener('click', closeResetModal);
 
-    document.getElementById('form-reset-confirm').addEventListener('submit', e => {
+    const wheelState = { sh: '08', sm: '00', eh: '10', em: '00' };
+    const HOURS_24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+    const MINS_15 = ['00', '15', '30', '45'];
+
+    function updateSessionTimeValue() {
+      const val = `${wheelState.sh}:${wheelState.sm} - ${wheelState.eh}:${wheelState.em}`;
+      const hiddenInput = document.getElementById('input-session-time');
+      const previewEl = document.getElementById('session-time-preview');
+      if (hiddenInput) hiddenInput.value = val;
+      if (previewEl) previewEl.textContent = val;
+    }
+
+    function setupWheelColumn(elId, options, stateKey) {
+      const col = document.getElementById(elId);
+      if (!col) return;
+      const len = options.length;
+      const loopedOptions = [...options, ...options, ...options];
+      col.innerHTML = loopedOptions.map(opt => `
+        <button type="button" data-val="${opt}" class="wheel-item w-full h-[36px] flex items-center justify-center snap-center font-mono text-sm transition">
+          ${opt}
+        </button>
+      `).join('');
+
+      const items = col.querySelectorAll('.wheel-item');
+      let isRepositioning = false;
+
+      function applyHighlight(rawIdx) {
+        const normIdx = ((rawIdx % len) + len) % len;
+        wheelState[stateKey] = options[normIdx];
+        items.forEach((btn, i) => {
+          if (i === rawIdx) {
+            btn.className = 'wheel-item w-full h-[36px] flex items-center justify-center snap-center font-mono text-sm font-extrabold text-emerald-800 transition';
+          } else {
+            btn.className = 'wheel-item w-full h-[36px] flex items-center justify-center snap-center font-mono text-sm font-medium text-slate-400 transition';
+          }
+        });
+        updateSessionTimeValue();
+      }
+
+      function settleLoop() {
+        const rawIdx = Math.max(0, Math.min(loopedOptions.length - 1, Math.round(col.scrollTop / 36)));
+        const normIdx = ((rawIdx % len) + len) % len;
+        const middleIdx = len + normIdx;
+        if (rawIdx < len || rawIdx >= len * 2) {
+          isRepositioning = true;
+          col.scrollTop = middleIdx * 36;
+          applyHighlight(middleIdx);
+          requestAnimationFrame(() => { isRepositioning = false; });
+        } else {
+          applyHighlight(rawIdx);
+        }
+      }
+
+      let t = null;
+      col.addEventListener('scroll', () => {
+        if (isRepositioning) return;
+        const liveIdx = Math.max(0, Math.min(loopedOptions.length - 1, Math.round(col.scrollTop / 36)));
+        applyHighlight(liveIdx);
+        if (t) clearTimeout(t);
+        t = setTimeout(settleLoop, 90);
+      }, { passive: true });
+
+      items.forEach((btn, i) => {
+        btn.addEventListener('click', () => {
+          col.scrollTo({ top: i * 36, behavior: 'smooth' });
+        });
+      });
+
+      const initIdx = Math.max(0, options.indexOf(wheelState[stateKey]));
+      const startMiddleIdx = len + initIdx;
+      col.scrollTop = startMiddleIdx * 36;
+      applyHighlight(startMiddleIdx);
+    }
+
+    function initTimeRoulette(sh = '08', sm = '00', eh = '10', em = '00') {
+      wheelState.sh = sh;
+      wheelState.sm = sm;
+      wheelState.eh = eh;
+      wheelState.em = em;
+      setupWheelColumn('wheel-start-hour', HOURS_24, 'sh');
+      setupWheelColumn('wheel-start-min', MINS_15, 'sm');
+      setupWheelColumn('wheel-end-hour', HOURS_24, 'eh');
+      setupWheelColumn('wheel-end-min', MINS_15, 'em');
+      updateSessionTimeValue();
+    }
+
+    initTimeRoulette('08', '00', '10', '00');
+
+    document.getElementById('input-session-location').addEventListener('input', e => {
+      const val = e.target.value.trim();
+      const previewLink = document.getElementById('link-preview-maps');
+      if (!val) {
+        previewLink.classList.add('hidden');
+        return;
+      }
+      const isUrl = /^https?:\/\//i.test(val);
+      previewLink.href = isUrl ? val : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(val)}`;
+      previewLink.classList.remove('hidden');
+    });
+
+    document.getElementById('form-landing-session').addEventListener('submit', e => {
       e.preventDefault();
+      const title = document.getElementById('input-session-title').value.trim();
+      const location = document.getElementById('input-session-location').value.trim();
+      const date = document.getElementById('input-session-date').value.trim();
+      const time = document.getElementById('input-session-time').value.trim();
+      if (!title || !location || !date || !time) return;
+      state.sessionId = genSessionId();
+      state.sessionMeta = { title, location, date, time, initialized: true };
+      state.activeTab = 'players';
+      saveState();
+      render();
+      showToast(`Session "${title}" started!`);
+    });
+
+    function handleResetAction(isNewGame) {
       if (inputResetCode.value.trim() === '1234') {
         closeResetModal();
-        resetSession();
+        if (isNewGame) {
+          startNewGameSession();
+        } else {
+          resetSession();
+        }
       } else {
         resetErrorMsg.classList.remove('hidden');
         inputResetCode.focus();
       }
+    }
+
+    document.getElementById('btn-confirm-reset-session').addEventListener('click', () => handleResetAction(false));
+    document.getElementById('btn-confirm-new-game').addEventListener('click', () => handleResetAction(true));
+    document.getElementById('form-reset-confirm').addEventListener('submit', e => {
+      e.preventDefault();
+      handleResetAction(false);
     });
 
     document.getElementById('btn-clear-players').addEventListener('click', () => {
