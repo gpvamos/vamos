@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>VAMOS! — Live Rankings (View Only)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: clip;
+      -webkit-overflow-scrolling: touch;
+    }
+    button, select {
+      touch-action: manipulation;
+    }
+    select {
+      font-size: 16px !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-lime-400 text-slate-900 flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M5.6 5.6c2.8 2.8 2.8 10 0 12.8"></path>
+            <path d="M18.4 5.6c-2.8 2.8-2.8 10 0 12.8"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">VAMOS!</h1>
+          <p class="text-xs text-slate-400 truncate">Match Rankings</p>
+        </div>
+      </div>
+
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold shrink-0">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        View Only
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-4">
+    <div id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-center space-y-2">
+      <div class="text-2xl">🎾</div>
+      <h2 class="text-sm sm:text-base font-bold text-slate-900">No Rankings Data Found</h2>
+      <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+        This link doesn't contain a valid match snapshot yet. Ask the match host to tap the <strong>Share</strong> button and send you the latest Rankings link.
+      </p>
+    </div>
+
+    <!-- First-Landing Player Identity Picker -->
+    <div id="player-identity-gate" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 max-w-lg mx-auto">
+      <div class="text-center space-y-1.5">
+        <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 text-xl mb-1">👋</div>
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Who are you?</h2>
+        <p class="text-xs sm:text-sm text-slate-500">
+          Select your name to view the Rankings and unlock your personal <strong>Partner Chemistry</strong> &amp; <strong>Arch Enemy</strong> stats.
+        </p>
+      </div>
+      <div id="identity-player-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <section id="panel-leaderboard" class="hidden space-y-4">
+      <!-- Viewer Identity Pill -->
+      <div id="viewer-identity-bar" class="flex items-center justify-between gap-2 bg-white rounded-xl border border-slate-200 px-3.5 py-2 shadow-xs">
+        <div class="text-xs text-slate-600">
+          Viewing as <strong id="viewer-name-label" class="text-slate-900"></strong>
+        </div>
+        <button id="btn-switch-viewer" type="button" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition">
+          Switch Player
+        </button>
+      </div>
+      <!-- Player Standings & Play Count -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Player Standings &amp; Play Count</h3>
+            <p id="standings-subtitle" class="text-xs text-slate-500">Sorted by Wins (W-T-L), then Points</p>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1" id="standings-sort-toggle">
+            <button type="button" data-sort="wtl" class="sort-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">By Wins</button>
+            <button type="button" data-sort="points" class="sort-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">By Points</button>
+          </div>
+        </div>
+        <div id="finished-banner" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-900 font-medium">
+          🏁 <strong>Match Finished:</strong> Fair bye compensation points (half of target score per missed game) have been applied to players with fewer games played.
+        </div>
+        <div id="stats-table-container" class="overflow-x-auto">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Longest Rally Gimmick Stat -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <h3 class="text-sm font-bold text-slate-900">⏱ Longest Rally</h3>
+          <span class="text-xs text-slate-500">Longest timed match</span>
+        </div>
+        <div id="longest-rally-container">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Fixed Pairs Win/Loss Rate -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm font-bold text-slate-900">🔒 Fixed Pairs Win / Loss Rate</h3>
+          <span class="text-xs text-slate-500">Based on scored matches</span>
+        </div>
+        <div id="fixed-pairs-stats-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Partner Chemistry & Arch Enemy -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">🤝 Your Partner Chemistry &amp; 😈 Arch Enemy</h3>
+            <p class="text-xs text-slate-500">Private view for your selected player profile</p>
+          </div>
+          <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">Private</span>
+        </div>
+        <div id="chemistry-enemy-container" class="grid grid-cols-1 gap-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Round History -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Round History</h3>
+        <div id="history-list" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let state = {
+      players: [],
+      fixedPairs: [],
+      teams: [],
+      format: 'americano',
+      targetPoints: 4,
+      rounds: [],
+      partnerHistory: {},
+      opponentHistory: {},
+      pairStats: {},
+      partnerWins: {},
+      vsLossStats: {},
+      insightPlayerFilter: 'all',
+      matchFinished: false,
+      standingsSort: 'wtl',
+      longestRally: null
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getPlayerById(id) {
+      return state.players.find(p => p.id === id);
+    }
+
+    function pairKey(id1, id2) {
+      return [id1, id2].sort().join('__');
+    }
+
+    function getActivePairsList() {
+      return state.format === 'team_americano' || state.format === 'team_mexicano'
+        ? (state.teams || [])
+        : (state.fixedPairs || []);
+    }
+
+    function isPlayerInFixedPair(playerId) {
+      return getActivePairsList().some(pair => pair[0] === playerId || pair[1] === playerId);
+    }
+
+    function fromBase64Url(str) {
+      let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+
+    function restoreCompactShareObject(obj) {
+      if (!obj || !Array.isArray(obj.p)) return null;
+      const players = obj.p.map((item, i) => ({
+        id: 's_' + i,
+        name: item[0],
+        gender: item[1] === 1 ? 'F' : 'M',
+        active: true,
+        played: 0,
+        satOut: 0,
+        points: 0,
+        bonusPoints: 0,
+        wins: 0,
+        ties: 0,
+        losses: 0
+      }));
+      const fixedPairs = (obj.f || []).map(pair => ['s_' + pair[0], 's_' + pair[1]]);
+      const rounds = (obj.r || []).map((rEntry, rIdx) => {
+        const matchesArr = Array.isArray(rEntry) ? rEntry : (rEntry.m || []);
+        const qArr = Array.isArray(rEntry) ? [] : (rEntry.q || []);
+        return {
+          roundNumber: rIdx + 1,
+          matches: matchesArr.map((m, cIdx) => ({
+            court: cIdx + 1,
+            teamA: ['s_' + m[0], 's_' + m[1]],
+            teamB: ['s_' + m[2], 's_' + m[3]],
+            scoreA: m[4],
+            scoreB: m[5],
+            startedAt: null,
+            durationSec: m[6]
+          })),
+          queue: qArr.map(idx => 's_' + idx)
+        };
+      });
+      return {
+        players,
+        fixedPairs,
+        teams: obj.tf === 1 ? fixedPairs : [],
+        format: obj.tf === 1 ? 'team_americano' : 'americano',
+        targetPoints: obj.t || 4,
+        rounds,
+        matchFinished: obj.m === 1,
+        standingsSort: obj.s === 1 ? 'points' : 'wtl'
+      };
+    }
+
+    async function decodeShortShareToken(token) {
+      try {
+        if (token.startsWith('z.') && typeof DecompressionStream !== 'undefined') {
+          const bytes = fromBase64Url(token.slice(2));
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(bytes);
+          writer.close();
+          const raw = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+          return restoreCompactShareObject(JSON.parse(new TextDecoder().decode(raw)));
+        }
+        if (token.startsWith('j.')) {
+          const bytes = fromBase64Url(token.slice(2));
+          return restoreCompactShareObject(JSON.parse(new TextDecoder().decode(bytes)));
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function recalculateStats() {
+      state.players.forEach(p => {
+        p.played = 0;
+        p.satOut = 0;
+        p.points = 0;
+        p.bonusPoints = 0;
+        p.wins = 0;
+        p.ties = 0;
+        p.losses = 0;
+      });
+      state.partnerHistory = {};
+      state.opponentHistory = {};
+      state.pairStats = {};
+      state.partnerWins = {};
+      state.vsLossStats = {};
+      state.longestRally = null;
+
+      function ensurePairStat(key) {
+        if (!state.pairStats[key]) {
+          state.pairStats[key] = { wins: 0, losses: 0, draws: 0, played: 0 };
+        }
+        return state.pairStats[key];
+      }
+
+      function recordPartner(pId, mateId, won) {
+        if (!state.partnerWins[pId]) state.partnerWins[pId] = {};
+        if (!state.partnerWins[pId][mateId]) state.partnerWins[pId][mateId] = { wins: 0, played: 0 };
+        state.partnerWins[pId][mateId].played += 1;
+        if (won) state.partnerWins[pId][mateId].wins += 1;
+      }
+
+      function recordLossVs(loserId, winnerId) {
+        if (!state.vsLossStats[loserId]) state.vsLossStats[loserId] = {};
+        state.vsLossStats[loserId][winnerId] = (state.vsLossStats[loserId][winnerId] || 0) + 1;
+      }
+
+      state.rounds.forEach(round => {
+        const playingSet = new Set();
+        round.matches.forEach(m => {
+          m.teamA.forEach(id => playingSet.add(id));
+          m.teamB.forEach(id => playingSet.add(id));
+
+          if (m.teamA.length === 2) {
+            const kA = pairKey(m.teamA[0], m.teamA[1]);
+            state.partnerHistory[kA] = (state.partnerHistory[kA] || 0) + 1;
+          }
+          if (m.teamB.length === 2) {
+            const kB = pairKey(m.teamB[0], m.teamB[1]);
+            state.partnerHistory[kB] = (state.partnerHistory[kB] || 0) + 1;
+          }
+          if (m.teamA.length === 2 && m.teamB.length === 2) {
+            const tKeyA = pairKey(m.teamA[0], m.teamA[1]);
+            const tKeyB = pairKey(m.teamB[0], m.teamB[1]);
+            const matchupKey = pairKey(tKeyA, tKeyB);
+            state.opponentHistory[matchupKey] = (state.opponentHistory[matchupKey] || 0) + 1;
+          }
+
+          const sA = typeof m.scoreA === 'number' ? m.scoreA : null;
+          const sB = typeof m.scoreB === 'number' ? m.scoreB : null;
+          if (typeof m.durationSec === 'number' && m.durationSec > 0) {
+            if (!state.longestRally || m.durationSec > state.longestRally.durationSec) {
+              state.longestRally = {
+                roundNumber: round.roundNumber,
+                court: m.court,
+                teamA: m.teamA,
+                teamB: m.teamB,
+                scoreA: sA,
+                scoreB: sB,
+                durationSec: m.durationSec
+              };
+            }
+          }
+
+          if (sA !== null && sB !== null) {
+            const aWon = sA > sB;
+            const bWon = sB > sA;
+
+            m.teamA.forEach(id => {
+              const p = getPlayerById(id);
+              if (p) {
+                p.points += sA;
+                if (aWon) p.wins += 1;
+                else if (bWon) p.losses += 1;
+                else p.ties += 1;
+              }
+            });
+            m.teamB.forEach(id => {
+              const p = getPlayerById(id);
+              if (p) {
+                p.points += sB;
+                if (bWon) p.wins += 1;
+                else if (aWon) p.losses += 1;
+                else p.ties += 1;
+              }
+            });
+
+            if (m.teamA.length === 2) {
+              const stA = ensurePairStat(pairKey(m.teamA[0], m.teamA[1]));
+              stA.played += 1;
+              if (aWon) stA.wins += 1;
+              else if (bWon) stA.losses += 1;
+              else stA.draws += 1;
+
+              recordPartner(m.teamA[0], m.teamA[1], aWon);
+              recordPartner(m.teamA[1], m.teamA[0], aWon);
+            }
+            if (m.teamB.length === 2) {
+              const stB = ensurePairStat(pairKey(m.teamB[0], m.teamB[1]));
+              stB.played += 1;
+              if (bWon) stB.wins += 1;
+              else if (aWon) stB.losses += 1;
+              else stB.draws += 1;
+
+              recordPartner(m.teamB[0], m.teamB[1], bWon);
+              recordPartner(m.teamB[1], m.teamB[0], bWon);
+            }
+
+            if (bWon) {
+              m.teamA.forEach(loserId => m.teamB.forEach(winnerId => recordLossVs(loserId, winnerId)));
+            } else if (aWon) {
+              m.teamB.forEach(loserId => m.teamA.forEach(winnerId => recordLossVs(loserId, winnerId)));
+            }
+          }
+        });
+
+        playingSet.forEach(id => {
+          const p = getPlayerById(id);
+          if (p) p.played += 1;
+        });
+        (round.queue || []).forEach(id => {
+          const p = getPlayerById(id);
+          if (p) p.satOut += 1;
+        });
+      });
+
+      if (state.matchFinished && state.players.length > 0) {
+        const maxPlayed = Math.max(...state.players.map(p => p.played));
+        const perMissedGame = state.targetPoints / 2;
+        state.players.forEach(p => {
+          if (p.played > 0 && p.played < maxPlayed) {
+            const missed = maxPlayed - p.played;
+            p.bonusPoints = Math.round(missed * perMissedGame * 10) / 10;
+          } else if (p.played === 0 && p.active && maxPlayed > 0) {
+            p.bonusPoints = Math.round(maxPlayed * perMissedGame * 10) / 10;
+          }
+        });
+      }
+    }
+
+    function renderLongestRally() {
+      const container = document.getElementById('longest-rally-container');
+      const lr = state.longestRally;
+      if (!lr) {
+        container.innerHTML = '<p class="text-xs text-slate-400">No timed match completed yet.</p>';
+        return;
+      }
+      const a1 = escapeHtml(getPlayerById(lr.teamA[0])?.name || '?');
+      const a2 = escapeHtml(getPlayerById(lr.teamA[1])?.name || '?');
+      const b1 = escapeHtml(getPlayerById(lr.teamB[0])?.name || '?');
+      const b2 = escapeHtml(getPlayerById(lr.teamB[1])?.name || '?');
+      const mins = Math.floor(lr.durationSec / 60);
+      const secs = lr.durationSec % 60;
+      const humanTime = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+      const scoreBadge = (lr.scoreA !== null && lr.scoreB !== null) ? ` · Score ${lr.scoreA} - ${lr.scoreB}` : '';
+
+      container.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="text-xs font-bold text-amber-800">Round ${lr.roundNumber} · Court ${lr.court}${scoreBadge}</div>
+            <div class="text-xs sm:text-sm font-bold text-slate-900">${a1} &amp; ${a2} <span class="text-slate-400 font-normal mx-1">vs</span> ${b1} &amp; ${b2}</div>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-200/80 text-amber-950 font-mono text-sm font-extrabold shrink-0">
+            <span>⏱</span>
+            <span>${humanTime}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFixedPairStats() {
+      const container = document.getElementById('fixed-pairs-stats-container');
+      const pairs = getActivePairsList();
+      if (pairs.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 sm:col-span-2">No fixed pairs or teams configured yet.</p>';
+        return;
+      }
+
+      container.innerHTML = pairs.map(pair => {
+        const n1 = escapeHtml(getPlayerById(pair[0])?.name || '?');
+        const n2 = escapeHtml(getPlayerById(pair[1])?.name || '?');
+        const st = state.pairStats[pairKey(pair[0], pair[1])] || { wins: 0, losses: 0, draws: 0, played: 0 };
+        const winPct = st.played > 0 ? Math.round((st.wins / st.played) * 100) : 0;
+        const lossPct = st.played > 0 ? Math.round((st.losses / st.played) * 100) : 0;
+
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">🔒 ${n1} &amp; ${n2}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 shrink-0">
+                ${st.played} ${st.played === 1 ? 'match' : 'matches'}
+              </span>
+            </div>
+            ${st.played === 0 ? `
+              <p class="text-[11px] text-slate-400">No scored matches yet.</p>
+            ` : `
+              <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="text-emerald-700">Win: ${winPct}% (${st.wins}W)</span>
+                <span class="text-rose-600">Loss: ${lossPct}% (${st.losses}L)${st.draws > 0 ? ` · ${st.draws}D` : ''}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-rose-200 overflow-hidden flex">
+                <div class="bg-emerald-500 h-full transition-all" style="width: ${winPct}%"></div>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    let selectedViewerId = null;
+
+    function renderIdentityGate() {
+      const list = document.getElementById('identity-player-list');
+      if (state.players.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-400 col-span-2 sm:col-span-3 text-center">No players in this session.</p>';
+        return;
+      }
+      list.innerHTML = state.players.map(p => {
+        const isFemale = p.gender === 'F';
+        const btnStyle = isFemale
+          ? 'bg-pink-50 hover:bg-pink-100 border-pink-200 text-pink-950'
+          : 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-950';
+        return `
+          <button type="button" data-viewer-id="${p.id}" class="identity-pick-btn px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition active:scale-[0.98] truncate ${btnStyle}">
+            ${escapeHtml(p.name)}
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.identity-pick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pickedId = btn.dataset.viewerId;
+          const player = getPlayerById(pickedId);
+          if (!player) return;
+          selectedViewerId = pickedId;
+          try { sessionStorage.setItem('vamos_viewer_name', player.name); } catch (e) {}
+          showRankingsView();
+        });
+      });
+    }
+
+    function showRankingsView() {
+      const viewer = getPlayerById(selectedViewerId);
+      if (!viewer && state.players.length > 0) {
+        document.getElementById('player-identity-gate').classList.remove('hidden');
+        document.getElementById('panel-leaderboard').classList.add('hidden');
+        renderIdentityGate();
+        return;
+      }
+      if (viewer) {
+        document.getElementById('viewer-name-label').textContent = viewer.name;
+      }
+      document.getElementById('player-identity-gate').classList.add('hidden');
+      document.getElementById('panel-leaderboard').classList.remove('hidden');
+      renderStatsAndHistory();
+    }
+
+    function renderChemistryAndEnemy() {
+      const container = document.getElementById('chemistry-enemy-container');
+      const viewer = getPlayerById(selectedViewerId);
+      const targetPlayers = viewer ? [viewer] : [];
+
+      if (targetPlayers.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400">Select your name to view your personal stats.</p>';
+        return;
+      }
+
+      container.innerHTML = targetPlayers.map(p => {
+        const mates = state.partnerWins[p.id] || {};
+        const mateEntries = Object.entries(mates)
+          .map(([mId, d]) => ({ id: mId, name: getPlayerById(mId)?.name || '?', wins: d.wins, played: d.played }))
+          .filter(x => x.wins > 0)
+          .sort((a, b) => b.wins - a.wins || (b.wins / b.played) - (a.wins / a.played));
+
+        const topPartner = mateEntries[0] || null;
+        const otherPartners = mateEntries.slice(1, 3);
+
+        const lossesVs = state.vsLossStats[p.id] || {};
+        const enemyEntries = Object.entries(lossesVs)
+          .map(([eId, count]) => ({ id: eId, name: getPlayerById(eId)?.name || '?', losses: count }))
+          .filter(x => x.losses > 0)
+          .sort((a, b) => b.losses - a.losses);
+
+        const archEnemy = enemyEntries[0] || null;
+
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-1.5">
+              <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(p.name)}</span>
+              <span class="text-[11px] font-semibold text-slate-500">${p.wins}W / ${p.played}G</span>
+            </div>
+
+            <div class="space-y-1.5 text-xs">
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-emerald-700 font-semibold shrink-0">🤝 Best Partner:</span>
+                ${topPartner ? `
+                  <span class="text-right font-bold text-slate-800">
+                    ${escapeHtml(topPartner.name)} <span class="text-emerald-600 font-semibold">(${topPartner.wins}W/${topPartner.played}G)</span>
+                  </span>
+                ` : '<span class="text-slate-400 italic">No wins yet</span>'}
+              </div>
+
+              ${otherPartners.length > 0 ? `
+                <div class="text-[11px] text-slate-500 text-right">
+                  Also good with: ${otherPartners.map(op => `${escapeHtml(op.name)} (${op.wins}W)`).join(', ')}
+                </div>
+              ` : ''}
+
+              <div class="flex items-start justify-between gap-2 pt-1 border-t border-slate-200/60">
+                <span class="text-rose-600 font-semibold shrink-0">😈 Arch Enemy:</span>
+                ${archEnemy ? `
+                  <span class="text-right font-bold text-rose-700">
+                    ${escapeHtml(archEnemy.name)} <span class="font-semibold">(${archEnemy.losses} ${archEnemy.losses === 1 ? 'loss' : 'losses'})</span>
+                  </span>
+                ` : '<span class="text-slate-400 italic">Undefeated!</span>'}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStatsAndHistory() {
+      renderLongestRally();
+      renderFixedPairStats();
+      renderChemistryAndEnemy();
+
+      document.querySelectorAll('.sort-btn').forEach(btn => {
+        const active = btn.dataset.sort === state.standingsSort;
+        btn.className = active
+          ? 'sort-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition'
+          : 'sort-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition';
+      });
+      document.getElementById('standings-subtitle').textContent = state.standingsSort === 'wtl'
+        ? 'Sorted by Wins (W-T-L), then Points'
+        : 'Sorted by Total Points, then Wins';
+      document.getElementById('finished-banner').classList.toggle('hidden', !state.matchFinished);
+
+      const statsContainer = document.getElementById('stats-table-container');
+      const getTotalPts = p => Math.round(((p.points || 0) + (p.bonusPoints || 0)) * 10) / 10;
+
+      const sortedPlayers = [...state.players].sort((a, b) => {
+        const totA = getTotalPts(a);
+        const totB = getTotalPts(b);
+        if (state.standingsSort === 'wtl') {
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          if ((b.ties || 0) !== (a.ties || 0)) return (b.ties || 0) - (a.ties || 0);
+          if ((a.losses || 0) !== (b.losses || 0)) return (a.losses || 0) - (b.losses || 0);
+          if (totB !== totA) return totB - totA;
+          return a.name.localeCompare(b.name);
+        } else {
+          if (totB !== totA) return totB - totA;
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          if (b.played !== a.played) return b.played - a.played;
+          return a.name.localeCompare(b.name);
+        }
+      });
+
+      if (sortedPlayers.length === 0) {
+        statsContainer.innerHTML = '<p class="text-xs text-slate-400">No player data yet.</p>';
+      } else {
+        statsContainer.innerHTML = `
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="py-2 pr-3 font-semibold">#</th>
+                <th class="py-2 pr-3 font-semibold">Player</th>
+                <th class="py-2 px-2 font-semibold text-center">Played</th>
+                <th class="py-2 px-2 font-semibold text-center">
+                  <span class="text-emerald-600 font-bold">W</span>-<span class="text-amber-500 font-bold">T</span>-<span class="text-rose-600 font-bold">L</span>
+                </th>
+                <th class="py-2 pl-2 font-semibold text-right">Points</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${sortedPlayers.map((p, idx) => `
+                <tr class="${p.id === selectedViewerId ? 'bg-emerald-50/70' : ''}">
+                  <td class="py-2 pr-3 font-bold ${p.id === selectedViewerId ? 'text-emerald-700' : 'text-slate-400'}">${idx + 1}</td>
+                  <td class="py-2 pr-3 font-semibold text-slate-800">
+                    ${escapeHtml(p.name)}
+                    ${p.id === selectedViewerId ? '<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">YOU</span>' : ''}
+                    ${isPlayerInFixedPair(p.id) ? '<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">FIXED</span>' : ''}
+                  </td>
+                  <td class="py-2 px-2 text-center font-bold text-slate-700">${p.played}</td>
+                  <td class="py-2 px-2 text-center font-bold whitespace-nowrap">
+                    <span class="text-emerald-600">${p.wins || 0}</span><span class="text-slate-300 mx-0.5">-</span><span class="text-amber-500">${p.ties || 0}</span><span class="text-slate-300 mx-0.5">-</span><span class="text-rose-600">${p.losses || 0}</span>
+                  </td>
+                  <td class="py-2 pl-2 text-right font-extrabold text-slate-900 whitespace-nowrap">
+                    ${p.bonusPoints > 0 ? `<span class="mr-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">+${p.bonusPoints}</span>` : ''}${getTotalPts(p)}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      const historyList = document.getElementById('history-list');
+      if (state.rounds.length === 0) {
+        historyList.innerHTML = '<p class="text-xs text-slate-400">No round history yet.</p>';
+        return;
+      }
+
+      historyList.innerHTML = [...state.rounds].reverse().map(r => {
+        const matchesHtml = r.matches.map(m => {
+          const a1 = escapeHtml(getPlayerById(m.teamA[0])?.name || '?');
+          const a2 = escapeHtml(getPlayerById(m.teamA[1])?.name || '?');
+          const b1 = escapeHtml(getPlayerById(m.teamB[0])?.name || '?');
+          const b2 = escapeHtml(getPlayerById(m.teamB[1])?.name || '?');
+          const scoreBadge = (m.scoreA !== null && m.scoreB !== null)
+            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">${m.scoreA} - ${m.scoreB}</span>`
+            : '';
+          return `<div class="text-xs text-slate-700"><span class="font-bold text-emerald-700">Court ${m.court}:</span> ${a1} &amp; ${a2} <span class="text-slate-400 mx-1">vs</span> ${b1} &amp; ${b2} ${scoreBadge}</div>`;
+        }).join('');
+
+        const queueNames = (r.queue || []).map(id => escapeHtml(getPlayerById(id)?.name || '?')).join(', ');
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="text-xs font-bold text-slate-900">Round ${r.roundNumber}</div>
+            ${matchesHtml}
+            ${(r.queue && r.queue.length > 0) ? `<div class="text-[11px] text-amber-800 pt-0.5">Resting: ${queueNames}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.standingsSort = btn.dataset.sort === 'points' ? 'points' : 'wtl';
+        renderStatsAndHistory();
+      });
+    });
+
+    document.getElementById('btn-switch-viewer').addEventListener('click', () => {
+      selectedViewerId = null;
+      try { sessionStorage.removeItem('vamos_viewer_name'); } catch (e) {}
+      document.getElementById('panel-leaderboard').classList.add('hidden');
+      document.getElementById('player-identity-gate').classList.remove('hidden');
+      renderIdentityGate();
+    });
+
+    async function loadFromHash() {
+      const hash = window.location.hash || '';
+      if (!hash.startsWith('#r=')) {
+        document.getElementById('empty-state').classList.remove('hidden');
+        document.getElementById('player-identity-gate').classList.add('hidden');
+        document.getElementById('panel-leaderboard').classList.add('hidden');
+        return;
+      }
+      const decoded = await decodeShortShareToken(hash.slice(3));
+      if (!decoded) {
+        document.getElementById('empty-state').classList.remove('hidden');
+        document.getElementById('player-identity-gate').classList.add('hidden');
+        document.getElementById('panel-leaderboard').classList.add('hidden');
+        return;
+      }
+      state = {
+        ...state,
+        players: decoded.players,
+        fixedPairs: decoded.fixedPairs,
+        teams: decoded.teams,
+        format: decoded.format,
+        targetPoints: decoded.targetPoints,
+        rounds: decoded.rounds,
+        matchFinished: decoded.matchFinished,
+        standingsSort: decoded.standingsSort
+      };
+      recalculateStats();
+      document.getElementById('empty-state').classList.add('hidden');
+
+      let savedName = null;
+      try { savedName = sessionStorage.getItem('vamos_viewer_name'); } catch (e) {}
+      const matched = savedName ? state.players.find(p => p.name === savedName) : null;
+      if (matched) {
+        selectedViewerId = matched.id;
+        showRankingsView();
+      } else {
+        selectedViewerId = null;
+        document.getElementById('panel-leaderboard').classList.add('hidden');
+        document.getElementById('player-identity-gate').classList.remove('hidden');
+        renderIdentityGate();
+      }
+    }
+
+    window.addEventListener('hashchange', loadFromHash);
+    loadFromHash();
+  </script>
+</body>
+</html>
