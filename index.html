@@ -213,6 +213,12 @@
           <span id="live-round-status" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
             Current
           </span>
+          <button id="btn-delete-round" type="button" title="Delete Round" aria-label="Delete Round" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </button>
         </div>
         <div class="flex items-center gap-1.5">
           <button id="btn-prev-round" type="button" title="Previous Round" class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 flex items-center justify-center text-slate-700 font-bold transition disabled:opacity-35">
@@ -485,6 +491,24 @@
               </div>
             </div>
           </div>
+
+          <!-- Americano Mode Sub-Option (Generative vs Arranged) -->
+          <div id="americano-mode-box" class="hidden mt-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-950">Americano Round Mode</span>
+              <span id="americano-mode-hint" class="text-[11px] font-semibold text-emerald-700"></span>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="americano-mode-selector">
+              <button type="button" data-mode="generative" class="americano-mode-btn py-2 px-3 rounded-xl text-xs font-bold border transition text-left">
+                <div>Generative</div>
+                <div class="text-[10px] font-normal opacity-80">1 round per Start Round</div>
+              </button>
+              <button type="button" data-mode="arranged" class="americano-mode-btn py-2 px-3 rounded-xl text-xs font-bold border transition text-left">
+                <div>Arranged</div>
+                <div class="text-[10px] font-normal opacity-80">All rotation rounds upfront</div>
+              </button>
+            </div>
+          </div>
         </div>
 
         <p id="mode-description" class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3.5 py-3 border border-slate-100 leading-relaxed">
@@ -534,17 +558,7 @@
           </div>
         </div>
 
-        <div class="pt-1">
-          <button id="btn-reshuffle-settings" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 2v6h-6"></path>
-              <path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path>
-              <path d="M3 22v-6h6"></path>
-              <path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path>
-            </svg>
-            <span>Reshuffle Round</span>
-          </button>
-        </div>
+
       </div>
 
       <!-- Start Match Card -->
@@ -557,7 +571,21 @@
         </div>
         <button id="btn-start-match" type="button" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition">
           <span>🎾</span>
-          <span>Start Match</span>
+          <span>Ready to Play</span>
+        </button>
+      </div>
+
+      <!-- Update Game Format Card -->
+      <div class="mt-4 bg-white rounded-2xl border border-amber-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <h3 class="text-sm font-extrabold text-slate-900">Change Format Mid-Session</h3>
+          <p class="text-xs text-slate-500">
+            Apply a new game format, court count, or scoring rule to upcoming rounds without deleting played rounds.
+          </p>
+        </div>
+        <button id="btn-update-format" type="button" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold text-sm shadow-sm transition">
+          <span>🔄</span>
+          <span>Update Game Format</span>
         </button>
       </div>
 
@@ -699,6 +727,66 @@
     </div>
   </div>
 
+  <!-- Arranged Schedule Confirmation Modal -->
+  <div id="modal-arranged-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold text-slate-900">Generate Arranged Schedule?</h3>
+        <button id="btn-close-arranged" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p id="arranged-modal-desc" class="text-xs text-slate-600 mb-4 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-arranged-no" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">No</button>
+        <button id="btn-arranged-yes" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Yes, Generate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update Game Format Confirmation Modal -->
+  <div id="modal-update-format-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold text-slate-900">Update Game Format?</h3>
+        <button id="btn-close-update-format" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p id="update-format-modal-desc" class="text-xs text-slate-600 mb-4 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-update-format-no" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">No</button>
+        <button id="btn-update-format-yes" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950">Yes, Update Format</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Round Confirmation Modal -->
+  <div id="modal-delete-round-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-base font-bold text-slate-900">Delete Round?</h3>
+        <button id="btn-close-delete-round" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p id="delete-round-modal-desc" class="text-xs text-slate-600 mb-4 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btn-delete-round-no" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">No</button>
+        <button id="btn-delete-round-yes" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Share Rankings Modal (Short View-Only Link) -->
   <div id="modal-share" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200 flex flex-col gap-3">
@@ -750,6 +838,7 @@
       teams: [], // [[id1, id2], ...] used in Team Americano / Team Mexicano
       courts: 1,
       format: 'americano', // 'americano' | 'mexicano' | 'random'
+      americanoMode: 'generative', // 'generative' | 'arranged'
       scoringMode: 'total', // 'total' | 'race'
       targetPoints: 4,
       isCustomPoints: false,
@@ -841,6 +930,7 @@
       state.courts = 1;
       state.targetPoints = 4;
       state.format = 'americano';
+      state.americanoMode = 'generative';
       state.rounds = [];
       state.matchFinished = false;
       state.matchStarted = false;
@@ -1033,6 +1123,7 @@
               teams: Array.isArray(parsed.teams) ? parsed.teams : [],
               courts: parsed.courts || 1,
               format: parsed.format || 'americano',
+              americanoMode: parsed.americanoMode === 'arranged' ? 'arranged' : 'generative',
               scoringMode: parsed.scoringMode === 'race' ? 'race' : 'total',
               targetPoints: parsed.targetPoints || 4,
               isCustomPoints: Boolean(parsed.isCustomPoints),
@@ -1505,7 +1596,57 @@
       };
     }
 
-    function generateRound(replaceCurrent = false) {
+    function isAmericanoEligibleFormat() {
+      return ['americano', 'team_americano', 'mixed_americano'].includes(state.format);
+    }
+
+    function getArrangedRoundCount() {
+      const activePlayers = state.players.filter(p => p.active);
+      const n = activePlayers.length;
+      if (n < 4) return 0;
+      const c = Math.max(1, Math.min(state.courts, Math.floor(n / 4)));
+      if (state.format === 'team_americano') {
+        const activeIds = new Set(activePlayers.map(p => p.id));
+        const tCount = Math.max(2, state.teams.filter(pair => activeIds.has(pair[0]) && activeIds.has(pair[1])).length || Math.floor(n / 2));
+        const totalMatchups = (tCount * (tCount - 1)) / 2;
+        return Math.max(3, Math.min(24, Math.ceil(totalMatchups / c)));
+      }
+      if (state.format === 'mixed_americano') {
+        const males = activePlayers.filter(p => p.gender !== 'F').length;
+        const females = activePlayers.filter(p => p.gender === 'F').length;
+        if (males === 0 || females === 0) return Math.max(3, Math.min(24, Math.ceil((n * (n - 1) / 2) / (2 * c))));
+        return Math.max(3, Math.min(24, Math.ceil((males * females) / (2 * c))));
+      }
+      const totalPairs = (n * (n - 1)) / 2;
+      return Math.max(3, Math.min(24, Math.ceil(totalPairs / (2 * c))));
+    }
+
+    function generateArrangedRounds(replaceAll = true) {
+      const activePlayers = state.players.filter(p => p.active);
+      if (activePlayers.length < 4) {
+        if (replaceAll) state.rounds = [];
+        recalculateStats();
+        saveState();
+        render();
+        showToast('Need at least 4 active players to arrange rounds.');
+        return;
+      }
+      const totalRounds = getArrangedRoundCount();
+      if (replaceAll) {
+        state.rounds = [];
+        recalculateStats();
+      }
+      for (let i = 0; i < totalRounds; i++) {
+        generateRound(false, true);
+      }
+      viewedRoundIndex = 0;
+      saveState();
+      render();
+      scrollToRoundSlide(0, false);
+      showToast(`Arranged ${state.rounds.length} rounds for full rotation!`);
+    }
+
+    function generateRound(replaceCurrent = false, silent = false) {
       const activePlayers = state.players.filter(p => p.active);
       if (activePlayers.length < 4) {
         if (replaceCurrent && state.rounds.length > 0) {
@@ -1739,9 +1880,11 @@
 
       viewedRoundIndex = Math.max(0, state.rounds.length - 1);
       recalculateStats();
-      saveState();
-      render();
-      scrollToRoundSlide(viewedRoundIndex, false);
+      if (!silent) {
+        saveState();
+        render();
+        scrollToRoundSlide(viewedRoundIndex, false);
+      }
     }
 
     function addPlayer(name) {
@@ -1870,8 +2013,9 @@
           else match.scoreB = clamped;
         }
 
-        if (match.startedAt && match.durationSec === null && match.scoreA !== null && match.scoreB !== null) {
-          match.durationSec = Math.max(1, Math.floor((Date.now() - match.startedAt) / 1000));
+        if ((match.startedAt || match.isPaused || (match.accumulatedSec || 0) > 0) && match.durationSec === null && match.scoreA !== null && match.scoreB !== null) {
+          match.durationSec = Math.max(1, getMatchElapsedSec(match));
+          match.isPaused = false;
         }
       }
 
@@ -1892,7 +2036,11 @@
       state.rounds = [];
       state.longestRally = null;
       recalculateStats();
-      generateRound(false);
+      if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+        generateArrangedRounds(true);
+      } else {
+        generateRound(false);
+      }
       showToast('This session has been reset to Round 1.');
     }
 
@@ -2097,11 +2245,8 @@
         return diff !== 0 ? diff : a.name.localeCompare(b.name);
       });
       const hasTimed = sorted.some(p => (p.totalPlaytimeSec || 0) > 0);
-      if (!hasTimed) {
-        container.innerHTML = '<p class="text-xs text-slate-400">No timed matches recorded yet. Start match timers in Live Score or Settings to track total playtime.</p>';
-        return;
-      }
       container.innerHTML = `
+        ${!hasTimed ? '<p class="text-[11px] text-slate-400 mb-2">Start match timers in Live Score or Settings to record playtime.</p>' : ''}
         <table class="w-full text-left border-collapse text-xs sm:text-sm">
           <thead>
             <tr class="border-b border-slate-200 text-slate-500">
@@ -2166,7 +2311,7 @@
                 ${genderIcon}
               </button>
               <button type="button" data-action="toggle" data-id="${p.id}" class="text-[11px] font-semibold px-2 py-1 rounded-lg transition ${p.active ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
-                ${p.active ? 'Active' : 'Rest'}
+                ${p.active ? 'Active' : 'Inactive'}
               </button>
               <button type="button" data-action="remove" data-id="${p.id}" title="Remove player" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -2187,6 +2332,34 @@
           ? 'format-btn py-2 px-2 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900 shadow-xs transition'
           : 'format-btn py-2 px-2 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-300 hover:bg-slate-100 transition';
       });
+
+      const btnStartMatch = document.getElementById('btn-start-match');
+      if (btnStartMatch) {
+        const gameRunning = hasAnyScoredRounds();
+        btnStartMatch.disabled = gameRunning;
+        btnStartMatch.className = gameRunning
+          ? 'shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-200 text-slate-400 font-bold text-sm cursor-not-allowed transition'
+          : 'shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition';
+      }
+
+      const modeBox = document.getElementById('americano-mode-box');
+      if (modeBox) {
+        const eligible = isAmericanoEligibleFormat();
+        modeBox.classList.toggle('hidden', !eligible);
+        if (eligible) {
+          const cnt = getArrangedRoundCount();
+          const hintEl = document.getElementById('americano-mode-hint');
+          if (hintEl) {
+            hintEl.textContent = cnt > 0 ? `Arranged = ${cnt} rounds` : 'Need 4+ active players';
+          }
+          document.querySelectorAll('.americano-mode-btn').forEach(btn => {
+            const active = btn.dataset.mode === state.americanoMode;
+            btn.className = active
+              ? 'americano-mode-btn py-2 px-3 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600 shadow-xs transition text-left'
+              : 'americano-mode-btn py-2 px-3 rounded-xl text-xs font-bold border bg-white text-slate-700 border-emerald-200 hover:bg-emerald-50 transition text-left';
+          });
+        }
+      }
 
       document.querySelectorAll('.court-btn').forEach(btn => {
         const val = Number(btn.dataset.courts);
@@ -2275,6 +2448,10 @@
       const pillsEl = document.getElementById('round-pills');
       const prevBtn = document.getElementById('btn-prev-round');
       const nextBtn = document.getElementById('btn-next-round');
+      const delRoundBtn = document.getElementById('btn-delete-round');
+      if (delRoundBtn) {
+        delRoundBtn.classList.toggle('hidden', state.rounds.length === 0 || isSharedView);
+      }
 
 
       if (state.rounds.length === 0) {
@@ -2373,11 +2550,24 @@
                   <span class="w-2 h-2 rounded-full bg-lime-400"></span>
                   <span class="text-sm font-bold">Court ${m.court}</span>
                 </div>
-                <div class="flex items-center gap-2">
-                  <span class="court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${m.durationSec !== null ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : (m.startedAt ? 'bg-lime-400/20 text-lime-300 border border-lime-400/30' : 'bg-slate-800 text-slate-400')}" data-timer-round="${round.roundNumber}" data-timer-court="${m.court}">
-                    ${m.durationSec !== null ? '✓ ' + formatDuration(m.durationSec) : (m.startedAt ? '⏱ ' + formatDuration(Math.floor((Date.now() - m.startedAt) / 1000)) : '⏱ --:--')}
+                <div class="flex items-center gap-1.5">
+                  <span class="court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${m.durationSec !== null ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35' : (m.isPaused ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : (m.startedAt ? 'bg-lime-400/20 text-lime-300 border border-lime-400/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/35'))}" data-timer-round="${round.roundNumber}" data-timer-court="${m.court}">
+                    ${m.durationSec !== null ? '✓ ' + formatDuration(m.durationSec) : (m.isPaused ? '⏸ ' + formatDuration(getMatchElapsedSec(m)) : (m.startedAt ? '⏱ ' + formatDuration(getMatchElapsedSec(m)) : '⏱ --:--'))}
                   </span>
-                  <span class="text-[11px] font-medium text-slate-300">R${round.roundNumber}</span>
+                  ${(m.durationSec === null && !isSharedView) ? `
+                    <button
+                      type="button"
+                      data-pause-round="${round.roundNumber}"
+                      data-pause-court="${m.court}"
+                      ${(!m.startedAt && !m.isPaused) ? 'disabled' : ''}
+                      title="${!m.startedAt && !m.isPaused ? 'Start match first to pause' : (m.isPaused ? 'Resume Timer' : 'Pause Timer')}"
+                      aria-label="${m.isPaused ? 'Resume Timer' : 'Pause Timer'}"
+                      class="btn-pause-court inline-flex items-center justify-center w-6 h-6 rounded-md ${(!m.startedAt && !m.isPaused) ? 'bg-slate-800 text-slate-500 opacity-50 cursor-not-allowed' : (m.isPaused ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950' : 'bg-slate-700 hover:bg-slate-600 text-white')} text-[11px] font-bold transition"
+                    >
+                      ${m.isPaused ? '▶' : '⏸'}
+                    </button>
+                  ` : ''}
+                  <span class="text-[11px] font-medium text-slate-300 ml-0.5">R${round.roundNumber}</span>
                 </div>
               </div>
 
@@ -2455,7 +2645,7 @@
                   </div>
                 </div>
 
-                ${(!m.startedAt && m.durationSec === null) ? `
+                ${(!m.startedAt && !m.isPaused && m.durationSec === null) ? `
                   <button
                     type="button"
                     data-start-round="${round.roundNumber}"
@@ -2672,6 +2862,15 @@
       }).join('');
     }
 
+    function getMatchElapsedSec(m, now = Date.now()) {
+      if (!m) return 0;
+      const base = m.accumulatedSec || 0;
+      if (m.startedAt && !m.isPaused) {
+        return base + Math.max(0, Math.floor((now - m.startedAt) / 1000));
+      }
+      return base;
+    }
+
     function formatDuration(totalSec) {
       const sec = Math.max(0, Math.floor(totalSec || 0));
       const m = Math.floor(sec / 60);
@@ -2684,13 +2883,16 @@
       if (!el || !match) return;
       if (match.durationSec !== null) {
         el.textContent = '✓ ' + formatDuration(match.durationSec);
+        el.className = 'court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+      } else if (match.isPaused) {
+        el.textContent = '⏸ ' + formatDuration(getMatchElapsedSec(match));
         el.className = 'court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-400/30';
       } else if (match.startedAt) {
-        el.textContent = '⏱ ' + formatDuration(Math.floor((Date.now() - match.startedAt) / 1000));
+        el.textContent = '⏱ ' + formatDuration(getMatchElapsedSec(match));
         el.className = 'court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-lime-400/20 text-lime-300 border border-lime-400/30';
       } else {
         el.textContent = '⏱ --:--';
-        el.className = 'court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-400';
+        el.className = 'court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/35';
       }
     }
 
@@ -2698,10 +2900,10 @@
       const now = Date.now();
       state.rounds.forEach(round => {
         round.matches.forEach(m => {
-          if (m.startedAt && m.durationSec === null) {
+          if (m.startedAt && !m.isPaused && m.durationSec === null) {
             const el = document.querySelector(`.court-timer[data-timer-round="${round.roundNumber}"][data-timer-court="${m.court}"]`);
             if (el) {
-              el.textContent = '⏱ ' + formatDuration(Math.floor((now - m.startedAt) / 1000));
+              el.textContent = '⏱ ' + formatDuration(getMatchElapsedSec(m, now));
             }
           }
         });
@@ -2837,7 +3039,7 @@
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
             <div class="text-xs font-bold text-slate-900">Round ${r.roundNumber}</div>
             ${matchesHtml}
-            ${r.queue.length > 0 ? `<div class="text-[11px] text-amber-800 pt-0.5">Queue: ${queueNames}</div>` : ''}
+            ${r.queue.length > 0 ? `<div class="text-[11px] text-amber-800 pt-0.5">Rest: ${queueNames}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -2994,10 +3196,75 @@
       removeFixedPair(Number(btn.dataset.removePair));
     });
 
+    function hasAnyScoredRounds() {
+      return state.rounds.some(r => r.matches.some(m => m.scoreA !== null || m.scoreB !== null));
+    }
+
+    const modalArranged = document.getElementById('modal-arranged-confirm');
+    const arrangedModalDesc = document.getElementById('arranged-modal-desc');
+    const btnArrangedYes = document.getElementById('btn-arranged-yes');
+    let pendingArrangedFormat = null;
+
+    function openArrangedModal(targetFormat) {
+      const prevFormat = state.format;
+      state.format = targetFormat;
+      const cnt = getArrangedRoundCount();
+      state.format = prevFormat;
+
+      if (cnt <= 0) {
+        state.format = targetFormat;
+        state.americanoMode = 'arranged';
+        saveState();
+        render();
+        showToast('Need at least 4 active players to arrange rounds.');
+        return;
+      }
+
+      pendingArrangedFormat = targetFormat;
+      const hasExisting = state.rounds.length > 0;
+      arrangedModalDesc.innerHTML = `System will generate <strong>${cnt} rounds</strong> (${escapeHtml(getFormatLabel(targetFormat))}) so everyone rotates according to Americano rules.${hasExisting ? ' Existing rounds/scores will be replaced.' : ''} Continue?`;
+      btnArrangedYes.textContent = `Yes, Generate ${cnt} Rounds`;
+      modalArranged.classList.remove('hidden');
+      modalArranged.classList.add('flex');
+    }
+
+    function closeArrangedModal() {
+      pendingArrangedFormat = null;
+      modalArranged.classList.add('hidden');
+      modalArranged.classList.remove('flex');
+    }
+
+    document.getElementById('btn-close-arranged').addEventListener('click', closeArrangedModal);
+    document.getElementById('btn-arranged-no').addEventListener('click', closeArrangedModal);
+    btnArrangedYes.addEventListener('click', () => {
+      if (pendingArrangedFormat) {
+        state.format = pendingArrangedFormat;
+      }
+      state.americanoMode = 'arranged';
+      closeArrangedModal();
+      generateArrangedRounds(true);
+      state.matchFinished = false;
+      state.matchStarted = true;
+      viewedRoundIndex = 0;
+      state.activeTab = 'live';
+      saveState();
+      render();
+      scrollToRoundSlide(0, false);
+      showToast(`Arranged ${state.rounds.length} rounds! Tap Start Match on each court when ready.`);
+    });
+
     document.getElementById('format-selector').addEventListener('click', e => {
       const btn = e.target.closest('.format-btn');
       if (!btn) return;
       state.format = btn.dataset.format;
+      saveState();
+      render();
+    });
+
+    document.getElementById('americano-mode-selector').addEventListener('click', e => {
+      const btn = e.target.closest('.americano-mode-btn');
+      if (!btn) return;
+      state.americanoMode = btn.dataset.mode === 'arranged' ? 'arranged' : 'generative';
       saveState();
       render();
     });
@@ -3155,6 +3422,27 @@
         handleSwitchPlayerClick(switchBtn);
         return;
       }
+      const pauseBtn = e.target.closest('.btn-pause-court');
+      if (pauseBtn) {
+        const roundNum = Number(pauseBtn.dataset.pauseRound);
+        const courtNum = Number(pauseBtn.dataset.pauseCourt);
+        const targetRound = state.rounds.find(r => r.roundNumber === roundNum);
+        const match = targetRound && targetRound.matches.find(m => m.court === courtNum);
+        if (!match || match.durationSec !== null) return;
+        if (match.isPaused) {
+          match.startedAt = Date.now();
+          match.isPaused = false;
+          showToast(`Court ${courtNum} timer resumed!`);
+        } else if (match.startedAt) {
+          match.accumulatedSec = getMatchElapsedSec(match);
+          match.startedAt = null;
+          match.isPaused = true;
+          showToast(`Court ${courtNum} timer paused.`);
+        }
+        saveState();
+        renderCurrentRound();
+        return;
+      }
       const btn = e.target.closest('.btn-start-court');
       if (!btn) return;
       const roundNum = Number(btn.dataset.startRound);
@@ -3165,10 +3453,10 @@
       if (!match || match.startedAt || match.durationSec !== null) return;
 
       match.startedAt = Date.now();
+      match.isPaused = false;
       state.matchStarted = true;
       saveState();
-      btn.remove();
-      updateSingleTimerBadge(roundNum, courtNum, match);
+      renderCurrentRound();
     });
 
     document.getElementById('courts-container').addEventListener('input', e => {
@@ -3224,9 +3512,13 @@
     function requestReshuffle(fromSettings = false) {
       const current = state.rounds[state.rounds.length - 1];
       const hasScores = current && current.matches.some(m => m.scoreA !== null || m.scoreB !== null);
-      if (!hasScores) {
-        generateRound(true);
-        if (fromSettings) showToast('Round reshuffled with current settings!');
+      if (!hasScores && !hasAnyScoredRounds()) {
+        if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+          generateArrangedRounds(true);
+        } else {
+          generateRound(true);
+          if (fromSettings) showToast('Round reshuffled with current settings!');
+        }
         return;
       }
       pendingReshuffleFromSettings = fromSettings;
@@ -3243,6 +3535,44 @@
       if (pendingReshuffleFromSettings) showToast('Round reshuffled with current settings!');
     });
 
+    const modalDeleteRound = document.getElementById('modal-delete-round-confirm');
+    const deleteRoundDesc = document.getElementById('delete-round-modal-desc');
+
+    function closeDeleteRoundModal() {
+      modalDeleteRound.classList.add('hidden');
+      modalDeleteRound.classList.remove('flex');
+    }
+
+    document.getElementById('btn-delete-round').addEventListener('click', () => {
+      const target = state.rounds[viewedRoundIndex];
+      if (!target) return;
+      deleteRoundDesc.innerHTML = `Delete <strong>Round ${target.roundNumber}</strong>? Remaining rounds will be renumbered sequentially.`;
+      modalDeleteRound.classList.remove('hidden');
+      modalDeleteRound.classList.add('flex');
+    });
+
+    document.getElementById('btn-close-delete-round').addEventListener('click', closeDeleteRoundModal);
+    document.getElementById('btn-delete-round-no').addEventListener('click', closeDeleteRoundModal);
+    document.getElementById('btn-delete-round-yes').addEventListener('click', () => {
+      closeDeleteRoundModal();
+      const target = state.rounds[viewedRoundIndex];
+      if (!target) return;
+      const deletedNum = target.roundNumber;
+      state.rounds.splice(viewedRoundIndex, 1);
+      state.rounds.forEach((r, idx) => {
+        r.roundNumber = idx + 1;
+      });
+      selectedSwitch = null;
+      viewedRoundIndex = Math.max(0, Math.min(viewedRoundIndex, state.rounds.length - 1));
+      recalculateStats();
+      saveState();
+      render();
+      if (state.rounds.length > 0) {
+        scrollToRoundSlide(viewedRoundIndex, false);
+      }
+      showToast(`Round ${deletedNum} deleted. Rounds renumbered!`);
+    });
+
     document.getElementById('btn-reshuffle-current').addEventListener('click', () => requestReshuffle(false));
     document.getElementById('standings-sort-toggle').addEventListener('click', e => {
       const btn = e.target.closest('.sort-btn');
@@ -3252,7 +3582,59 @@
       renderStatsAndHistory();
     });
 
+    const modalUpdateFormat = document.getElementById('modal-update-format-confirm');
+    const updateFormatDesc = document.getElementById('update-format-modal-desc');
+
+    function closeUpdateFormatModal() {
+      modalUpdateFormat.classList.add('hidden');
+      modalUpdateFormat.classList.remove('flex');
+    }
+
+    document.getElementById('btn-update-format').addEventListener('click', () => {
+      const fmtLabel = getFormatLabel(state.format);
+      const existingCount = state.rounds.length;
+      updateFormatDesc.innerHTML = `Apply <strong>${escapeHtml(fmtLabel)} · ${state.courts} Court${state.courts > 1 ? 's' : ''} · ${state.targetPoints} pts</strong>? ${existingCount > 0 ? `All <strong>${existingCount}</strong> existing round(s) will be kept.` : 'New round(s) will be generated.'}`;
+      modalUpdateFormat.classList.remove('hidden');
+      modalUpdateFormat.classList.add('flex');
+    });
+
+    document.getElementById('btn-close-update-format').addEventListener('click', closeUpdateFormatModal);
+    document.getElementById('btn-update-format-no').addEventListener('click', closeUpdateFormatModal);
+    document.getElementById('btn-update-format-yes').addEventListener('click', () => {
+      closeUpdateFormatModal();
+      recalculateStats();
+
+      const activePlayers = state.players.filter(p => p.active);
+      if (activePlayers.length >= 4) {
+        if (state.rounds.length === 0) {
+          if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+            generateArrangedRounds(true);
+            return;
+          } else {
+            generateRound(false, true);
+          }
+        } else if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+          const targetTotal = getArrangedRoundCount();
+          const remaining = Math.max(0, targetTotal - state.rounds.length);
+          for (let i = 0; i < remaining; i++) {
+            generateRound(false, true);
+          }
+        }
+      }
+      viewedRoundIndex = Math.max(0, Math.min(viewedRoundIndex, state.rounds.length - 1));
+      state.activeTab = 'live';
+      saveState();
+      render();
+      scrollToRoundSlide(viewedRoundIndex, false);
+      showToast(`Game format updated to ${getFormatLabel(state.format)}! All ${state.rounds.length} round(s) kept.`);
+    });
+
     document.getElementById('btn-start-match').addEventListener('click', () => {
+      if (hasAnyScoredRounds()) return;
+      if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+        openArrangedModal(state.format);
+        return;
+      }
       state.matchFinished = false;
       state.matchStarted = true;
       const hasAnyScore = state.rounds.some(r => r.matches.some(m => m.scoreA !== null || m.scoreB !== null));
@@ -3261,19 +3643,10 @@
       } else if (!hasAnyScore && state.rounds.length === 1) {
         generateRound(true);
       }
-      const now = Date.now();
-      const latest = state.rounds[state.rounds.length - 1];
-      if (latest) {
-        latest.matches.forEach(m => {
-          if (m.durationSec === null && !m.startedAt) {
-            m.startedAt = now;
-          }
-        });
-      }
       state.activeTab = 'live';
       saveState();
       render();
-      showToast('Match started! Court timers are running.');
+      showToast('Ready to Play! Tap Start Match on each court when players are on court.');
     });
 
     const modalShare = document.getElementById('modal-share');
@@ -3373,7 +3746,6 @@
       showToast('Match finished! Fair compensation points applied.');
     });
 
-    document.getElementById('btn-reshuffle-settings').addEventListener('click', () => requestReshuffle(true));
     const modalReset = document.getElementById('modal-reset');
     const inputResetCode = document.getElementById('input-reset-code');
     const resetErrorMsg = document.getElementById('reset-error-msg');
