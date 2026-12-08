@@ -88,9 +88,10 @@
 
       <!-- Viewer Identity Pill & Refresh -->
       <div id="viewer-identity-bar" class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl border border-slate-200 px-3.5 py-2 shadow-xs">
-        <div class="text-xs text-slate-600">
-          Viewing as <strong id="viewer-name-label" class="text-slate-900"></strong>
-          <span id="live-sync-status" class="hidden ml-2 text-[11px] font-medium text-emerald-700"></span>
+        <div class="text-xs text-slate-600 flex flex-wrap items-center gap-1.5">
+          <span>Viewing as <strong id="viewer-name-label" class="text-slate-900"></strong></span>
+          <span id="viewer-playtime-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 font-mono text-[11px] font-bold"></span>
+          <span id="live-sync-status" class="hidden text-[11px] font-medium text-emerald-700"></span>
         </div>
         <div class="flex items-center gap-1.5">
           <button id="btn-refresh-live" type="button" class="hidden text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition">
@@ -308,6 +309,7 @@
         p.wins = 0;
         p.ties = 0;
         p.losses = 0;
+        p.totalPlaytimeSec = 0;
       });
       state.partnerHistory = {};
       state.opponentHistory = {};
@@ -359,6 +361,10 @@
           const sA = typeof m.scoreA === 'number' ? m.scoreA : null;
           const sB = typeof m.scoreB === 'number' ? m.scoreB : null;
           if (typeof m.durationSec === 'number' && m.durationSec > 0) {
+            m.teamA.concat(m.teamB).forEach(id => {
+              const pl = getPlayerById(id);
+              if (pl) pl.totalPlaytimeSec = (pl.totalPlaytimeSec || 0) + m.durationSec;
+            });
             if (!state.longestRally || m.durationSec > state.longestRally.durationSec) {
               state.longestRally = {
                 roundNumber: round.roundNumber,
@@ -630,10 +636,34 @@
       }).join('');
     }
 
+    function formatPlaytimeHuman(totalSec) {
+      const sec = Math.max(0, Math.floor(totalSec || 0));
+      if (sec === 0) return '0s';
+      const hrs = Math.floor(sec / 3600);
+      const mins = Math.floor((sec % 3600) / 60);
+      const remSec = sec % 60;
+      if (hrs > 0) return `${hrs}h ${mins}m ${remSec}s`;
+      if (mins > 0) return `${mins}m ${remSec}s`;
+      return `${remSec}s`;
+    }
+
+    function renderTotalPlaytime() {
+      const badge = document.getElementById('viewer-playtime-badge');
+      if (!badge) return;
+      const viewer = getPlayerById(selectedViewerId);
+      if (!viewer) {
+        badge.classList.add('hidden');
+        return;
+      }
+      badge.textContent = `⏱ Total Playtime: ${formatPlaytimeHuman(viewer.totalPlaytimeSec)}`;
+      badge.classList.remove('hidden');
+    }
+
     function renderStatsAndHistory() {
       renderLongestRally();
       renderFixedPairStats();
       renderChemistryAndEnemy();
+      renderTotalPlaytime();
 
       document.querySelectorAll('.sort-btn').forEach(btn => {
         const active = btn.dataset.sort === state.standingsSort;
