@@ -3582,6 +3582,12 @@
       renderStatsAndHistory();
     });
 
+    document.getElementById('select-insight-player').addEventListener('change', e => {
+      state.insightPlayerFilter = e.target.value || 'all';
+      saveState();
+      renderChemistryAndEnemy();
+    });
+
     const modalUpdateFormat = document.getElementById('modal-update-format-confirm');
     const updateFormatDesc = document.getElementById('update-format-modal-desc');
 
