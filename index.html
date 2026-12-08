@@ -374,6 +374,25 @@
           </div>
         </div>
 
+        <!-- Add Single Player -->
+        <form id="form-add-player" class="flex gap-2">
+          <input
+            id="input-player-name"
+            type="text"
+            placeholder="Add player name..."
+            maxlength="28"
+            class="flex-1 min-w-0 px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+          />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition shrink-0">
+            Add
+          </button>
+        </form>
+
+        <!-- Players List -->
+        <div id="players-list" class="space-y-1.5">
+          <!-- Rendered by JS -->
+        </div>
+
         <!-- Fixed Pairs / Teams Section -->
         <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -441,24 +460,37 @@
           </div>
         </div>
 
-        <!-- Add Single Player -->
-        <form id="form-add-player" class="flex gap-2">
-          <input
-            id="input-player-name"
-            type="text"
-            placeholder="Add player name..."
-            maxlength="28"
-            class="flex-1 min-w-0 px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-          />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition shrink-0">
-            Add
-          </button>
-        </form>
+        <!-- Blacklist Pairs Section -->
+        <div id="blacklist-pairs-section" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+              </svg>
+              <span class="text-xs sm:text-sm font-bold text-slate-800">Blacklist Pairs (Blocked Partners)</span>
+            </div>
+            <span id="blacklist-pair-count" class="text-[11px] font-semibold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">0 rules</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Player A will never partner with their blacklisted players (B, C, D...). Other players shuffle normally.</p>
 
-        <!-- Players List -->
-        <div id="players-list" class="space-y-1.5">
-          <!-- Rendered by JS -->
+          <div class="flex flex-wrap sm:flex-nowrap gap-2">
+            <select id="select-blacklist-player" class="flex-1 min-w-[120px] px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="">Player A...</option>
+            </select>
+            <select id="select-blacklist-partner" class="flex-1 min-w-[120px] px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+              <option value="">Blocked partner...</option>
+            </select>
+            <button id="btn-add-blacklist-pair" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition shrink-0">
+              Block Partner
+            </button>
+          </div>
+
+          <div id="blacklist-pairs-list" class="space-y-1.5">
+            <!-- Rendered by JS -->
+          </div>
         </div>
+
       </div>
 
       <!-- Total Playtime Card -->
@@ -882,6 +914,7 @@
       players: [], // { id, name, active, played, satOut, points, wins }
       fixedPairs: [], // [[id1, id2], ...]
       whitelistPairs: [], // [{ playerId, partnerIds: [id, ...] }]
+      blacklistPairs: [], // [{ playerId, partnerIds: [id, ...] }]
       teams: [], // [[id1, id2], ...] used in Team Americano / Team Mexicano
       courts: 1,
       format: 'americano', // 'americano' | 'mexicano' | 'random'
@@ -976,6 +1009,7 @@
       state.players = [];
       state.fixedPairs = [];
       state.whitelistPairs = [];
+      state.blacklistPairs = [];
       state.courts = 1;
       state.targetPoints = 4;
       state.format = 'americano';
@@ -1171,6 +1205,7 @@
               })),
               fixedPairs: Array.isArray(parsed.fixedPairs) ? parsed.fixedPairs : [],
               whitelistPairs: Array.isArray(parsed.whitelistPairs) ? parsed.whitelistPairs : [],
+              blacklistPairs: Array.isArray(parsed.blacklistPairs) ? parsed.blacklistPairs : [],
               teams: Array.isArray(parsed.teams) ? parsed.teams : [],
               courts: parsed.courts || 1,
               format: parsed.format || 'americano',
@@ -1268,6 +1303,32 @@
       const w2 = getWhitelistPartners(id2);
       if (w2.length > 0 && !w2.includes(id1)) return false;
       return true;
+    }
+
+    function getBlacklistRule(playerId) {
+      return (state.blacklistPairs || []).find(r => r.playerId === playerId) || null;
+    }
+
+    function getBlacklistPartners(playerId) {
+      const rule = getBlacklistRule(playerId);
+      return rule && Array.isArray(rule.partnerIds) ? rule.partnerIds : [];
+    }
+
+    function isBlacklistCompatible(id1, id2) {
+      if (!id1 || !id2 || id1 === id2) return false;
+      const b1 = getBlacklistPartners(id1);
+      if (b1.includes(id2)) return false;
+      const b2 = getBlacklistPartners(id2);
+      if (b2.includes(id1)) return false;
+      return true;
+    }
+
+    function isPairAllowed(id1, id2) {
+      return isWhitelistCompatible(id1, id2) && isBlacklistCompatible(id1, id2);
+    }
+
+    function hasPairConstraint(playerId) {
+      return getWhitelistPartners(playerId).length > 0 || getBlacklistPartners(playerId).length > 0;
     }
 
     function recalculateStats() {
@@ -1461,11 +1522,15 @@
       const hasActiveWhitelist = (state.whitelistPairs || []).some(
         r => rotIdSet.has(r.playerId) && Array.isArray(r.partnerIds) && r.partnerIds.length > 0
       );
+      const hasActiveBlacklist = (state.blacklistPairs || []).some(
+        r => rotIdSet.has(r.playerId) && Array.isArray(r.partnerIds) && r.partnerIds.length > 0
+      );
+      const hasActivePairRules = hasActiveWhitelist || hasActiveBlacklist;
 
       const pairsNeeded = courtsToUse * 2; // 2 pairs per court
 
       function pickBestWhitelistPartner(playerObj, pool) {
-        const candidates = pool.filter(w => isWhitelistCompatible(playerObj.id, w.id));
+        const candidates = pool.filter(w => isPairAllowed(playerObj.id, w.id));
         if (candidates.length === 0) return null;
         const isMex = (state.format === 'mexicano' || state.format === 'mixicano') && state.rounds.length > 0;
         const ranked = shuffleArray(candidates).sort((a, b) => {
@@ -1494,7 +1559,7 @@
         return ranked[0];
       }
 
-      if (state.format === 'random' && !hasActiveWhitelist) {
+      if (state.format === 'random' && !hasActivePairRules) {
         const shuffledFixed = shuffleArray(activeFixedPairs);
         const shuffledRot = shuffleArray(rotatingPlayers);
 
@@ -1547,8 +1612,7 @@
         // Remove any front rotating player with a whitelist rule who has no valid partner left
         while (remainingRot.length > 0) {
           const front = remainingRot[0];
-          const frontRule = getWhitelistPartners(front.id);
-          if (frontRule.length > 0 && !pickBestWhitelistPartner(front, remainingRot.slice(1))) {
+          if (hasPairConstraint(front.id) && !pickBestWhitelistPartner(front, remainingRot.slice(1))) {
             unpairableQueue.push(remainingRot.shift().id);
           } else {
             break;
@@ -1559,23 +1623,22 @@
         let nextRotPair = null;
         if (remainingRot.length >= 2) {
           const p1 = remainingRot[0];
-          const p1Rule = getWhitelistPartners(p1.id);
-          if (p1Rule.length > 0) {
+          if (hasPairConstraint(p1.id)) {
             const w = pickBestWhitelistPartner(p1, remainingRot.slice(1));
             if (w) {
               nextRotPair = { p1, p2: w, isWhitelistLocked: true };
             }
           } else {
             // Look ahead: if remainingRot[1] has a whitelist rule that forbids p1, find an unconstrained partner or compatible one
-            const candidates = remainingRot.slice(1).filter(c => isWhitelistCompatible(p1.id, c.id));
+            const candidates = remainingRot.slice(1).filter(c => isPairAllowed(p1.id, c.id));
             if (candidates.length > 0) {
               // Prefer unconstrained candidate first so we don't steal a whitelisted player's only partner unnecessarily
-              const unconstrained = candidates.find(c => getWhitelistPartners(c.id).length === 0);
+              const unconstrained = candidates.find(c => !hasPairConstraint(c.id));
               const chosenPartner = unconstrained || candidates[0];
               nextRotPair = {
                 p1,
                 p2: chosenPartner,
-                isWhitelistLocked: getWhitelistPartners(chosenPartner.id).length > 0
+                isWhitelistLocked: hasPairConstraint(chosenPartner.id)
               };
             } else {
               // p1 has no compatible partner left at all
@@ -2041,7 +2104,7 @@
             if (pA && pB && !isFairGenderMatchup(pA, pB)) {
               const isAFixed = fixedSet.has(pairKey(pA[0], pA[1]));
               const isBFixed = fixedSet.has(pairKey(pB[0], pB[1]));
-              if (!isAFixed && !isBFixed && isWhitelistCompatible(pA[0], pB[0]) && isWhitelistCompatible(pA[1], pB[1])) {
+              if (!isAFixed && !isBFixed && isPairAllowed(pA[0], pB[0]) && isPairAllowed(pA[1], pB[1])) {
                 arrangedPairs[c * 2] = [pA[0], pB[0]];
                 arrangedPairs[c * 2 + 1] = [pA[1], pB[1]];
               }
@@ -2129,6 +2192,10 @@
         .filter(r => r.playerId !== id)
         .map(r => ({ playerId: r.playerId, partnerIds: (r.partnerIds || []).filter(pid => pid !== id) }))
         .filter(r => r.partnerIds.length > 0);
+      state.blacklistPairs = (state.blacklistPairs || [])
+        .filter(r => r.playerId !== id)
+        .map(r => ({ playerId: r.playerId, partnerIds: (r.partnerIds || []).filter(pid => pid !== id) }))
+        .filter(r => r.partnerIds.length > 0);
       saveState();
       render();
     }
@@ -2174,6 +2241,10 @@
         showToast('That partner is already whitelisted for this player.');
         return;
       }
+      if (getBlacklistPartners(playerId).includes(partnerId)) {
+        showToast('Remove this partner from Blacklist Pairs first.');
+        return;
+      }
       rule.partnerIds.push(partnerId);
       saveState();
       render();
@@ -2194,6 +2265,53 @@
     function removeWhitelistRule(playerId) {
       if (!Array.isArray(state.whitelistPairs)) return;
       state.whitelistPairs = state.whitelistPairs.filter(r => r.playerId !== playerId);
+      saveState();
+      render();
+    }
+
+    function addBlacklistPartner(playerId, partnerId) {
+      if (!playerId || !partnerId || playerId === partnerId) {
+        showToast('Select two different players for Blacklist Pairs.');
+        return;
+      }
+      if (isPlayerInFixedPair(playerId) || isPlayerInFixedPair(partnerId)) {
+        showToast('Players in a Fixed Pair cannot be added to Blacklist Pairs.');
+        return;
+      }
+      if (getWhitelistPartners(playerId).includes(partnerId)) {
+        showToast('Remove this partner from Whitelist Pairs first.');
+        return;
+      }
+      if (!Array.isArray(state.blacklistPairs)) state.blacklistPairs = [];
+      let rule = state.blacklistPairs.find(r => r.playerId === playerId);
+      if (!rule) {
+        rule = { playerId, partnerIds: [] };
+        state.blacklistPairs.push(rule);
+      }
+      if (rule.partnerIds.includes(partnerId)) {
+        showToast('That partner is already blacklisted for this player.');
+        return;
+      }
+      rule.partnerIds.push(partnerId);
+      saveState();
+      render();
+      const pName = getPlayerById(playerId)?.name || 'Player';
+      const bName = getPlayerById(partnerId)?.name || 'Partner';
+      showToast(`${pName} will no longer partner with ${bName}.`);
+    }
+
+    function removeBlacklistPartner(playerId, partnerId) {
+      if (!Array.isArray(state.blacklistPairs)) return;
+      state.blacklistPairs = state.blacklistPairs
+        .map(r => r.playerId === playerId ? { ...r, partnerIds: r.partnerIds.filter(id => id !== partnerId) } : r)
+        .filter(r => r.partnerIds.length > 0);
+      saveState();
+      render();
+    }
+
+    function removeBlacklistRule(playerId) {
+      if (!Array.isArray(state.blacklistPairs)) return;
+      state.blacklistPairs = state.blacklistPairs.filter(r => r.playerId !== playerId);
       saveState();
       render();
     }
@@ -2521,6 +2639,68 @@
               ${chips}
             </div>
             <button type="button" data-wl-remove-rule="${rule.playerId}" title="Remove rule" class="text-[11px] font-bold text-indigo-500 hover:text-rose-600 px-1.5 py-0.5 rounded">Remove</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBlacklistPairs() {
+      const section = document.getElementById('blacklist-pairs-section');
+      const list = document.getElementById('blacklist-pairs-list');
+      const countBadge = document.getElementById('blacklist-pair-count');
+      const sPlayer = document.getElementById('select-blacklist-player');
+      const sPartner = document.getElementById('select-blacklist-partner');
+      if (!section || !list || !sPlayer || !sPartner) return;
+
+      const teamMode = isTeamFormat();
+      section.classList.toggle('hidden', teamMode);
+      if (teamMode) return;
+
+      const rules = (state.blacklistPairs || []).filter(r => getPlayerById(r.playerId) && Array.isArray(r.partnerIds) && r.partnerIds.length > 0);
+      if (countBadge) {
+        countBadge.textContent = `${rules.length} ${rules.length === 1 ? 'rule' : 'rules'}`;
+      }
+
+      const prevPlayer = sPlayer.value;
+      const freePlayers = state.players.filter(p => !isPlayerInFixedPair(p.id));
+      sPlayer.innerHTML = '<option value="">Player A...</option>' +
+        freePlayers.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+      if (prevPlayer && freePlayers.some(p => p.id === prevPlayer)) {
+        sPlayer.value = prevPlayer;
+      }
+
+      const selectedId = sPlayer.value;
+      const existingBlocked = new Set(getBlacklistPartners(selectedId));
+      const partnerCandidates = freePlayers.filter(p => p.id !== selectedId && !existingBlocked.has(p.id));
+      sPartner.innerHTML = '<option value="">Blocked partner...</option>' +
+        partnerCandidates.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+
+      if (rules.length === 0) {
+        list.innerHTML = '<span class="text-[11px] text-slate-400">No blacklist rules set.</span>';
+        return;
+      }
+
+      list.innerHTML = rules.map(rule => {
+        const pName = escapeHtml(getPlayerById(rule.playerId)?.name || '?');
+        const chips = rule.partnerIds
+          .filter(pid => getPlayerById(pid))
+          .map(pid => {
+            const bName = escapeHtml(getPlayerById(pid)?.name || '?');
+            return `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-rose-200 text-rose-900 text-[11px] font-semibold">
+                <span>${bName}</span>
+                <button type="button" data-bl-player="${rule.playerId}" data-bl-remove-partner="${pid}" title="Remove partner" class="text-rose-500 hover:text-rose-700 font-bold leading-none">×</button>
+              </span>
+            `;
+          }).join('');
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-rose-50/80 border border-rose-200/80">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-rose-950">🚫 ${pName}</span>
+              <span class="text-[11px] text-rose-500 font-semibold">→ never with:</span>
+              ${chips}
+            </div>
+            <button type="button" data-bl-remove-rule="${rule.playerId}" title="Remove rule" class="text-[11px] font-bold text-rose-500 hover:text-rose-700 px-1.5 py-0.5 rounded">Remove</button>
           </div>
         `;
       }).join('');
@@ -3425,6 +3605,7 @@
     function render() {
       renderFixedPairs();
       renderWhitelistPairs();
+      renderBlacklistPairs();
       renderPlayers();
       renderSettings();
       renderTabs();
@@ -3480,6 +3661,7 @@
         state.fixedPairs = [];
         state.teams = [];
         state.whitelistPairs = [];
+        state.blacklistPairs = [];
         state.rounds = [];
         recalculateStats();
         saveState();
@@ -3529,6 +3711,28 @@
       const removeRuleBtn = e.target.closest('button[data-wl-remove-rule]');
       if (removeRuleBtn) {
         removeWhitelistRule(removeRuleBtn.dataset.wlRemoveRule);
+      }
+    });
+
+    document.getElementById('select-blacklist-player').addEventListener('change', () => {
+      renderBlacklistPairs();
+    });
+
+    document.getElementById('btn-add-blacklist-pair').addEventListener('click', () => {
+      const playerId = document.getElementById('select-blacklist-player').value;
+      const partnerId = document.getElementById('select-blacklist-partner').value;
+      addBlacklistPartner(playerId, partnerId);
+    });
+
+    document.getElementById('blacklist-pairs-list').addEventListener('click', e => {
+      const removePartnerBtn = e.target.closest('button[data-bl-remove-partner]');
+      if (removePartnerBtn) {
+        removeBlacklistPartner(removePartnerBtn.dataset.blPlayer, removePartnerBtn.dataset.blRemovePartner);
+        return;
+      }
+      const removeRuleBtn = e.target.closest('button[data-bl-remove-rule]');
+      if (removeRuleBtn) {
+        removeBlacklistRule(removeRuleBtn.dataset.blRemoveRule);
       }
     });
 
