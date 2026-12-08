@@ -409,6 +409,38 @@
           </div>
         </div>
 
+        <!-- Whitelist Pairs Section -->
+        <div id="whitelist-pairs-section" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <polyline points="16 11 18 13 22 9"></polyline>
+              </svg>
+              <span class="text-xs sm:text-sm font-bold text-slate-800">Whitelist Pairs (Allowed Partners)</span>
+            </div>
+            <span id="whitelist-pair-count" class="text-[11px] font-semibold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">0 rules</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Player A will only partner with their whitelisted players (B, C, D...). Other players shuffle normally.</p>
+
+          <div class="flex flex-wrap sm:flex-nowrap gap-2">
+            <select id="select-whitelist-player" class="flex-1 min-w-[120px] px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Player A...</option>
+            </select>
+            <select id="select-whitelist-partner" class="flex-1 min-w-[120px] px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Allowed partner...</option>
+            </select>
+            <button id="btn-add-whitelist-pair" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shrink-0">
+              Add Partner
+            </button>
+          </div>
+
+          <div id="whitelist-pairs-list" class="space-y-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
         <!-- Add Single Player -->
         <form id="form-add-player" class="flex gap-2">
           <input
@@ -490,6 +522,20 @@
                 <button type="button" data-format="random" class="format-btn py-2 px-2 rounded-xl text-xs font-bold border transition">Full Random</button>
               </div>
             </div>
+          </div>
+
+          <!-- Fair Gender Shuffle Sub-Option (Individual Americano & Mexicano) -->
+          <div id="fair-gender-box" class="hidden mt-3 p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 flex items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="text-xs font-bold text-indigo-950">⚖️ Fair Gender Shuffle</div>
+              <div class="text-[11px] text-indigo-800/80">
+                No Men Doubles (MM) vs Women Doubles (FF). MM faces MM/MF; FF faces MF/FF.
+              </div>
+            </div>
+            <label class="inline-flex items-center cursor-pointer shrink-0">
+              <input id="toggle-fair-gender" type="checkbox" class="sr-only peer" />
+              <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-600 relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
           </div>
 
           <!-- Americano Mode Sub-Option (Generative vs Arranged) -->
@@ -835,10 +881,12 @@
     let state = {
       players: [], // { id, name, active, played, satOut, points, wins }
       fixedPairs: [], // [[id1, id2], ...]
+      whitelistPairs: [], // [{ playerId, partnerIds: [id, ...] }]
       teams: [], // [[id1, id2], ...] used in Team Americano / Team Mexicano
       courts: 1,
       format: 'americano', // 'americano' | 'mexicano' | 'random'
       americanoMode: 'generative', // 'generative' | 'arranged'
+      fairGenderShuffle: false,
       scoringMode: 'total', // 'total' | 'race'
       targetPoints: 4,
       isCustomPoints: false,
@@ -927,10 +975,12 @@
       state.sessionMeta = { title: '', location: '', date: '', time: '', initialized: false };
       state.players = [];
       state.fixedPairs = [];
+      state.whitelistPairs = [];
       state.courts = 1;
       state.targetPoints = 4;
       state.format = 'americano';
       state.americanoMode = 'generative';
+      state.fairGenderShuffle = false;
       state.rounds = [];
       state.matchFinished = false;
       state.matchStarted = false;
@@ -1120,10 +1170,12 @@
                 gender: p.gender === 'F' ? 'F' : (p.gender === 'M' ? 'M' : (DEFAULT_FEMALE_NAMES.has(p.name) ? 'F' : 'M'))
               })),
               fixedPairs: Array.isArray(parsed.fixedPairs) ? parsed.fixedPairs : [],
+              whitelistPairs: Array.isArray(parsed.whitelistPairs) ? parsed.whitelistPairs : [],
               teams: Array.isArray(parsed.teams) ? parsed.teams : [],
               courts: parsed.courts || 1,
               format: parsed.format || 'americano',
               americanoMode: parsed.americanoMode === 'arranged' ? 'arranged' : 'generative',
+              fairGenderShuffle: Boolean(parsed.fairGenderShuffle),
               scoringMode: parsed.scoringMode === 'race' ? 'race' : 'total',
               targetPoints: parsed.targetPoints || 4,
               isCustomPoints: Boolean(parsed.isCustomPoints),
@@ -1198,6 +1250,24 @@
 
     function isPlayerInFixedPair(id) {
       return getActivePairsList().some(pair => pair[0] === id || pair[1] === id);
+    }
+
+    function getWhitelistRule(playerId) {
+      return (state.whitelistPairs || []).find(r => r.playerId === playerId) || null;
+    }
+
+    function getWhitelistPartners(playerId) {
+      const rule = getWhitelistRule(playerId);
+      return rule && Array.isArray(rule.partnerIds) ? rule.partnerIds : [];
+    }
+
+    function isWhitelistCompatible(id1, id2) {
+      if (!id1 || !id2 || id1 === id2) return false;
+      const w1 = getWhitelistPartners(id1);
+      if (w1.length > 0 && !w1.includes(id2)) return false;
+      const w2 = getWhitelistPartners(id2);
+      if (w2.length > 0 && !w2.includes(id1)) return false;
+      return true;
     }
 
     function recalculateStats() {
@@ -1387,22 +1457,47 @@
 
       // Rotating players (not in an active fixed pair)
       const rotatingPlayers = activePlayers.filter(p => !fixedMemberIds.has(p.id));
+      const rotIdSet = new Set(rotatingPlayers.map(p => p.id));
+      const hasActiveWhitelist = (state.whitelistPairs || []).some(
+        r => rotIdSet.has(r.playerId) && Array.isArray(r.partnerIds) && r.partnerIds.length > 0
+      );
 
       const pairsNeeded = courtsToUse * 2; // 2 pairs per court
 
-      // Determine how many fixed pairs vs rotating players play this round to keep games balanced
-      // We treat each fixed pair as a 2-player unit, and rotating players as 1-player units that form pairs.
-      // Create candidate units:
-      let selectedFixedPairs = [];
-      let queueFixedPairs = [];
-      let selectedRotating = [];
-      let queueRotating = [];
+      function pickBestWhitelistPartner(playerObj, pool) {
+        const candidates = pool.filter(w => isWhitelistCompatible(playerObj.id, w.id));
+        if (candidates.length === 0) return null;
+        const isMex = (state.format === 'mexicano' || state.format === 'mixicano') && state.rounds.length > 0;
+        const ranked = shuffleArray(candidates).sort((a, b) => {
+          if (state.format !== 'random') {
+            if (state.prioritizeLeastMatch) {
+              if (a.played !== b.played) return a.played - b.played;
+              const repA = state.partnerHistory[pairKey(playerObj.id, a.id)] || 0;
+              const repB = state.partnerHistory[pairKey(playerObj.id, b.id)] || 0;
+              if (repA !== repB) return repA - repB;
+              if (a.satOut !== b.satOut) return b.satOut - a.satOut;
+              if (isMex) return Math.abs((playerObj.points || 0) - (a.points || 0)) - Math.abs((playerObj.points || 0) - (b.points || 0));
+            } else if (isMex) {
+              const diff = Math.abs((playerObj.points || 0) - (a.points || 0)) - Math.abs((playerObj.points || 0) - (b.points || 0));
+              if (diff !== 0) return diff;
+              const repA = state.partnerHistory[pairKey(playerObj.id, a.id)] || 0;
+              const repB = state.partnerHistory[pairKey(playerObj.id, b.id)] || 0;
+              if (repA !== repB) return repA - repB;
+            } else {
+              const repA = state.partnerHistory[pairKey(playerObj.id, a.id)] || 0;
+              const repB = state.partnerHistory[pairKey(playerObj.id, b.id)] || 0;
+              if (repA !== repB) return repA - repB;
+            }
+          }
+          return 0;
+        });
+        return ranked[0];
+      }
 
-      if (state.format === 'random') {
+      if (state.format === 'random' && !hasActiveWhitelist) {
         const shuffledFixed = shuffleArray(activeFixedPairs);
         const shuffledRot = shuffleArray(rotatingPlayers);
 
-        // Mix units fairly by randomizing order of fixed pairs and rotating pairs
         const rotPairs = [];
         for (let i = 0; i + 1 < shuffledRot.length; i += 2) {
           rotPairs.push({ ids: [shuffledRot[i].id, shuffledRot[i + 1].id], isFixed: false });
@@ -1422,89 +1517,129 @@
       let sortedFixed = shuffleArray(activeFixedPairs);
       let sortedRot = shuffleArray(rotatingPlayers);
 
-      if (state.prioritizeLeastMatch) {
-        // Prioritize players/pairs with fewest games played, then most sit-outs
-        sortedFixed.sort((a, b) => {
-          if (a.played !== b.played) return a.played - b.played;
-          return b.satOut - a.satOut;
-        });
-        sortedRot.sort((a, b) => {
-          if (a.played !== b.played) return a.played - b.played;
-          return b.satOut - a.satOut;
-        });
-      } else if ((state.format === 'mexicano' || state.format === 'mixicano') && state.rounds.length > 0) {
-        // Pure Mexicano without least-match balancing: sort by points descending
-        sortedFixed.sort((a, b) => b.points - a.points);
-        sortedRot.sort((a, b) => b.points - a.points);
+      if (state.format !== 'random') {
+        if (state.prioritizeLeastMatch) {
+          // Prioritize players/pairs with fewest games played, then most sat-outs
+          sortedFixed.sort((a, b) => {
+            if (a.played !== b.played) return a.played - b.played;
+            return b.satOut - a.satOut;
+          });
+          sortedRot.sort((a, b) => {
+            if (a.played !== b.played) return a.played - b.played;
+            return b.satOut - a.satOut;
+          });
+        } else if ((state.format === 'mexicano' || state.format === 'mixicano') && state.rounds.length > 0) {
+          // Pure Mexicano without least-match balancing: sort by points descending
+          sortedFixed.sort((a, b) => b.points - a.points);
+          sortedRot.sort((a, b) => b.points - a.points);
+        }
       }
 
-      // Pick units up to pairsNeeded
+      // Pick units up to pairsNeeded while honoring any active Whitelist Pairs
       let fIdx = 0;
-      let rIdx = 0;
       const chosenPairs = [];
+      let remainingRot = [...sortedRot];
+      const unpairableQueue = [];
 
       while (chosenPairs.length < pairsNeeded) {
         const canPickFixed = fIdx < sortedFixed.length;
-        const canPickRotPair = rIdx + 1 < sortedRot.length;
 
-        if (!canPickFixed && !canPickRotPair) break;
+        // Remove any front rotating player with a whitelist rule who has no valid partner left
+        while (remainingRot.length > 0) {
+          const front = remainingRot[0];
+          const frontRule = getWhitelistPartners(front.id);
+          if (frontRule.length > 0 && !pickBestWhitelistPartner(front, remainingRot.slice(1))) {
+            unpairableQueue.push(remainingRot.shift().id);
+          } else {
+            break;
+          }
+        }
 
-        if (canPickFixed && canPickRotPair) {
-          if (state.prioritizeLeastMatch) {
-            const fScore = sortedFixed[fIdx].played - sortedFixed[fIdx].satOut * 0.01;
-            const rScore = ((sortedRot[rIdx].played + sortedRot[rIdx + 1].played) / 2) - ((sortedRot[rIdx].satOut + sortedRot[rIdx + 1].satOut) / 2) * 0.01;
-            if (fScore <= rScore) {
-              chosenPairs.push({ ids: sortedFixed[fIdx].ids, isFixed: true });
-              fIdx++;
-            } else {
-              chosenPairs.push({ ids: [sortedRot[rIdx].id, sortedRot[rIdx + 1].id], isFixed: false });
-              rIdx += 2;
-            }
-          } else if ((state.format === 'mexicano' || state.format === 'mixicano') && state.rounds.length > 0) {
-            const fPts = sortedFixed[fIdx].points;
-            const rPts = (sortedRot[rIdx].points + sortedRot[rIdx + 1].points) / 2;
-            if (fPts >= rPts) {
-              chosenPairs.push({ ids: sortedFixed[fIdx].ids, isFixed: true });
-              fIdx++;
-            } else {
-              chosenPairs.push({ ids: [sortedRot[rIdx].id, sortedRot[rIdx + 1].id], isFixed: false });
-              rIdx += 2;
+        // Check if we can form a valid rotating pair from remainingRot
+        let nextRotPair = null;
+        if (remainingRot.length >= 2) {
+          const p1 = remainingRot[0];
+          const p1Rule = getWhitelistPartners(p1.id);
+          if (p1Rule.length > 0) {
+            const w = pickBestWhitelistPartner(p1, remainingRot.slice(1));
+            if (w) {
+              nextRotPair = { p1, p2: w, isWhitelistLocked: true };
             }
           } else {
-            // Random mix when least-match is off in Americano
-            if (Math.random() < 0.5) {
-              chosenPairs.push({ ids: sortedFixed[fIdx].ids, isFixed: true });
-              fIdx++;
+            // Look ahead: if remainingRot[1] has a whitelist rule that forbids p1, find an unconstrained partner or compatible one
+            const candidates = remainingRot.slice(1).filter(c => isWhitelistCompatible(p1.id, c.id));
+            if (candidates.length > 0) {
+              // Prefer unconstrained candidate first so we don't steal a whitelisted player's only partner unnecessarily
+              const unconstrained = candidates.find(c => getWhitelistPartners(c.id).length === 0);
+              const chosenPartner = unconstrained || candidates[0];
+              nextRotPair = {
+                p1,
+                p2: chosenPartner,
+                isWhitelistLocked: getWhitelistPartners(chosenPartner.id).length > 0
+              };
             } else {
-              chosenPairs.push({ ids: [sortedRot[rIdx].id, sortedRot[rIdx + 1].id], isFixed: false });
-              rIdx += 2;
+              // p1 has no compatible partner left at all
+              unpairableQueue.push(remainingRot.shift().id);
+              continue;
             }
           }
+        }
+
+        const canPickRotPair = Boolean(nextRotPair);
+        if (!canPickFixed && !canPickRotPair) break;
+
+        let pickFixed = false;
+        if (canPickFixed && canPickRotPair) {
+          if (state.format !== 'random' && state.prioritizeLeastMatch) {
+            const fScore = sortedFixed[fIdx].played - sortedFixed[fIdx].satOut * 0.01;
+            const rScore = ((nextRotPair.p1.played + nextRotPair.p2.played) / 2) - ((nextRotPair.p1.satOut + nextRotPair.p2.satOut) / 2) * 0.01;
+            pickFixed = fScore <= rScore;
+          } else if ((state.format === 'mexicano' || state.format === 'mixicano') && state.rounds.length > 0) {
+            const fPts = sortedFixed[fIdx].points;
+            const rPts = ((nextRotPair.p1.points || 0) + (nextRotPair.p2.points || 0)) / 2;
+            pickFixed = fPts >= rPts;
+          } else {
+            pickFixed = Math.random() < 0.5;
+          }
         } else if (canPickFixed) {
-          chosenPairs.push({ ids: sortedFixed[fIdx].ids, isFixed: true });
+          pickFixed = true;
+        }
+
+        if (pickFixed) {
+          chosenPairs.push({ ids: sortedFixed[fIdx].ids, isFixed: true, isWhitelistLocked: false });
           fIdx++;
         } else {
-          chosenPairs.push({ ids: [sortedRot[rIdx].id, sortedRot[rIdx + 1].id], isFixed: false });
-          rIdx += 2;
+          chosenPairs.push({
+            ids: [nextRotPair.p1.id, nextRotPair.p2.id],
+            isFixed: false,
+            isWhitelistLocked: nextRotPair.isWhitelistLocked
+          });
+          remainingRot = remainingRot.filter(p => p.id !== nextRotPair.p1.id && p.id !== nextRotPair.p2.id);
         }
       }
 
       // Remaining players go to queue
-      const queueIds = [];
+      const queueIds = [...unpairableQueue];
       for (let i = fIdx; i < sortedFixed.length; i++) {
         queueIds.push(...sortedFixed[i].ids);
       }
-      for (let i = rIdx; i < sortedRot.length; i++) {
-        queueIds.push(sortedRot[i].id);
+      for (let i = 0; i < remainingRot.length; i++) {
+        queueIds.push(remainingRot[i].id);
       }
 
-      // Now optimize pairings among the chosen rotating players!
+      // Now optimize pairings among the chosen rotating players (keeping fixed & whitelist-locked pairs intact)!
       const chosenFixed = chosenPairs.filter(p => p.isFixed).map(p => p.ids);
-      const chosenRotIds = chosenPairs.filter(p => !p.isFixed).flatMap(p => p.ids);
+      const chosenWhitelistPairs = chosenPairs.filter(p => !p.isFixed && p.isWhitelistLocked).map(p => p.ids);
+      const chosenRotIds = chosenPairs.filter(p => !p.isFixed && !p.isWhitelistLocked).flatMap(p => p.ids);
 
       let optimizedRotPairs = [];
       if (chosenRotIds.length >= 2) {
-        if (state.format === 'mixed_americano' || state.format === 'mixicano') {
+        if (state.format === 'random') {
+          const sh = shuffleArray(chosenRotIds);
+          for (let i = 0; i + 1 < sh.length; i += 2) {
+            optimizedRotPairs.push([sh[i], sh[i + 1]]);
+          }
+        } else if (state.format === 'mixed_americano' || state.format === 'mixicano') {
           const males = chosenRotIds.filter(id => getPlayerById(id)?.gender !== 'F');
           const females = chosenRotIds.filter(id => getPlayerById(id)?.gender === 'F');
 
@@ -1591,7 +1726,7 @@
       }
 
       return {
-        playingPairs: [...chosenFixed, ...optimizedRotPairs],
+        playingPairs: [...chosenFixed, ...chosenWhitelistPairs, ...optimizedRotPairs],
         queueIds
       };
     }
@@ -1843,7 +1978,33 @@
         const sel = selectPlayersAndPairs(courtsToUse);
         queueIds = sel.queueIds;
 
+        function getPairGenderType(pair) {
+          const g0 = getPlayerById(pair[0])?.gender === 'F' ? 'F' : 'M';
+          const g1 = getPlayerById(pair[1])?.gender === 'F' ? 'F' : 'M';
+          if (g0 === 'M' && g1 === 'M') return 'MM';
+          if (g0 === 'F' && g1 === 'F') return 'FF';
+          return 'MF';
+        }
+
+        function isFairGenderMatchup(pairA, pairB) {
+          const tA = getPairGenderType(pairA);
+          const tB = getPairGenderType(pairB);
+          return !((tA === 'MM' && tB === 'FF') || (tA === 'FF' && tB === 'MM'));
+        }
+
+        function countFairViolations(pairsList) {
+          let v = 0;
+          for (let c = 0; c < courtsToUse; c++) {
+            const a = pairsList[c * 2];
+            const b = pairsList[c * 2 + 1];
+            if (a && b && !isFairGenderMatchup(a, b)) v++;
+          }
+          return v;
+        }
+
         let arrangedPairs = [...sel.playingPairs];
+        const useFairGender = Boolean(state.fairGenderShuffle) && (state.format === 'americano' || state.format === 'mexicano');
+
         if ((state.format === 'mexicano' || state.format === 'mixicano') && state.rounds.length > 0) {
           arrangedPairs.sort((pA, pB) => {
             const ptsA = (getPlayerById(pA[0])?.points || 0) + (getPlayerById(pA[1])?.points || 0);
@@ -1852,6 +2013,40 @@
           });
         } else {
           arrangedPairs = shuffleArray(arrangedPairs);
+        }
+
+        if (useFairGender) {
+          const fixedSet = new Set(state.fixedPairs.map(fp => pairKey(fp[0], fp[1])));
+          // If rotating pairs on any court violate MM vs FF, first try swapping across courts or re-pairing rotating 2M+2F -> MF vs MF
+          if (countFairViolations(arrangedPairs) > 0) {
+            // Try swapping pairs between courts to eliminate MM vs FF while keeping points order close
+            let bestPairs = arrangedPairs;
+            let bestViol = countFairViolations(arrangedPairs);
+            for (let attempt = 0; attempt < 80; attempt++) {
+              const cand = shuffleArray(arrangedPairs);
+              const viol = countFairViolations(cand);
+              if (viol < bestViol) {
+                bestViol = viol;
+                bestPairs = cand;
+                if (viol === 0) break;
+              }
+            }
+            arrangedPairs = bestPairs;
+          }
+
+          // If a court still has MM vs FF and both pairs are rotating (not fixed), convert [M1,M2] vs [F1,F2] -> [M1,F1] vs [M2,F2]
+          for (let c = 0; c < courtsToUse; c++) {
+            const pA = arrangedPairs[c * 2];
+            const pB = arrangedPairs[c * 2 + 1];
+            if (pA && pB && !isFairGenderMatchup(pA, pB)) {
+              const isAFixed = fixedSet.has(pairKey(pA[0], pA[1]));
+              const isBFixed = fixedSet.has(pairKey(pB[0], pB[1]));
+              if (!isAFixed && !isBFixed && isWhitelistCompatible(pA[0], pB[0]) && isWhitelistCompatible(pA[1], pB[1])) {
+                arrangedPairs[c * 2] = [pA[0], pB[0]];
+                arrangedPairs[c * 2 + 1] = [pA[1], pB[1]];
+              }
+            }
+          }
         }
 
         for (let c = 0; c < courtsToUse; c++) {
@@ -1930,6 +2125,10 @@
       state.players = state.players.filter(p => p.id !== id);
       state.fixedPairs = state.fixedPairs.filter(pair => pair[0] !== id && pair[1] !== id);
       state.teams = state.teams.filter(pair => pair[0] !== id && pair[1] !== id);
+      state.whitelistPairs = (state.whitelistPairs || [])
+        .filter(r => r.playerId !== id)
+        .map(r => ({ playerId: r.playerId, partnerIds: (r.partnerIds || []).filter(pid => pid !== id) }))
+        .filter(r => r.partnerIds.length > 0);
       saveState();
       render();
     }
@@ -1952,6 +2151,49 @@
 
     function removeFixedPair(index) {
       getActivePairsList().splice(index, 1);
+      saveState();
+      render();
+    }
+
+    function addWhitelistPartner(playerId, partnerId) {
+      if (!playerId || !partnerId || playerId === partnerId) {
+        showToast('Select two different players for Whitelist Pairs.');
+        return;
+      }
+      if (isPlayerInFixedPair(playerId) || isPlayerInFixedPair(partnerId)) {
+        showToast('Players in a Fixed Pair cannot be added to Whitelist Pairs.');
+        return;
+      }
+      if (!Array.isArray(state.whitelistPairs)) state.whitelistPairs = [];
+      let rule = state.whitelistPairs.find(r => r.playerId === playerId);
+      if (!rule) {
+        rule = { playerId, partnerIds: [] };
+        state.whitelistPairs.push(rule);
+      }
+      if (rule.partnerIds.includes(partnerId)) {
+        showToast('That partner is already whitelisted for this player.');
+        return;
+      }
+      rule.partnerIds.push(partnerId);
+      saveState();
+      render();
+      const pName = getPlayerById(playerId)?.name || 'Player';
+      const wName = getPlayerById(partnerId)?.name || 'Partner';
+      showToast(`${pName} can now partner with ${wName}.`);
+    }
+
+    function removeWhitelistPartner(playerId, partnerId) {
+      if (!Array.isArray(state.whitelistPairs)) return;
+      state.whitelistPairs = state.whitelistPairs
+        .map(r => r.playerId === playerId ? { ...r, partnerIds: r.partnerIds.filter(id => id !== partnerId) } : r)
+        .filter(r => r.partnerIds.length > 0);
+      saveState();
+      render();
+    }
+
+    function removeWhitelistRule(playerId) {
+      if (!Array.isArray(state.whitelistPairs)) return;
+      state.whitelistPairs = state.whitelistPairs.filter(r => r.playerId !== playerId);
       saveState();
       render();
     }
@@ -2222,6 +2464,68 @@
       }).join('');
     }
 
+    function renderWhitelistPairs() {
+      const section = document.getElementById('whitelist-pairs-section');
+      const list = document.getElementById('whitelist-pairs-list');
+      const countBadge = document.getElementById('whitelist-pair-count');
+      const sPlayer = document.getElementById('select-whitelist-player');
+      const sPartner = document.getElementById('select-whitelist-partner');
+      if (!section || !list || !sPlayer || !sPartner) return;
+
+      const teamMode = isTeamFormat();
+      section.classList.toggle('hidden', teamMode);
+      if (teamMode) return;
+
+      const rules = (state.whitelistPairs || []).filter(r => getPlayerById(r.playerId) && Array.isArray(r.partnerIds) && r.partnerIds.length > 0);
+      if (countBadge) {
+        countBadge.textContent = `${rules.length} ${rules.length === 1 ? 'rule' : 'rules'}`;
+      }
+
+      const prevPlayer = sPlayer.value;
+      const freePlayers = state.players.filter(p => !isPlayerInFixedPair(p.id));
+      sPlayer.innerHTML = '<option value="">Player A...</option>' +
+        freePlayers.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+      if (prevPlayer && freePlayers.some(p => p.id === prevPlayer)) {
+        sPlayer.value = prevPlayer;
+      }
+
+      const selectedId = sPlayer.value;
+      const existingPartners = new Set(getWhitelistPartners(selectedId));
+      const partnerCandidates = freePlayers.filter(p => p.id !== selectedId && !existingPartners.has(p.id));
+      sPartner.innerHTML = '<option value="">Allowed partner...</option>' +
+        partnerCandidates.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+
+      if (rules.length === 0) {
+        list.innerHTML = '<span class="text-[11px] text-slate-400">No whitelist rules set. All rotating players can pair freely.</span>';
+        return;
+      }
+
+      list.innerHTML = rules.map(rule => {
+        const pName = escapeHtml(getPlayerById(rule.playerId)?.name || '?');
+        const chips = rule.partnerIds
+          .filter(pid => getPlayerById(pid))
+          .map(pid => {
+            const wName = escapeHtml(getPlayerById(pid)?.name || '?');
+            return `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-indigo-900 text-[11px] font-semibold">
+                <span>${wName}</span>
+                <button type="button" data-wl-player="${rule.playerId}" data-wl-remove-partner="${pid}" title="Remove partner" class="text-indigo-500 hover:text-rose-600 font-bold leading-none">×</button>
+              </span>
+            `;
+          }).join('');
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-indigo-50/80 border border-indigo-200/80">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-indigo-950">🎯 ${pName}</span>
+              <span class="text-[11px] text-indigo-500 font-semibold">→ only with:</span>
+              ${chips}
+            </div>
+            <button type="button" data-wl-remove-rule="${rule.playerId}" title="Remove rule" class="text-[11px] font-bold text-indigo-500 hover:text-rose-600 px-1.5 py-0.5 rounded">Remove</button>
+          </div>
+        `;
+      }).join('');
+    }
+
     function formatPlaytimeHuman(totalSec) {
       const sec = Math.max(0, Math.floor(totalSec || 0));
       if (sec === 0) return '0s';
@@ -2340,6 +2644,14 @@
         btnStartMatch.className = gameRunning
           ? 'shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-slate-200 text-slate-400 font-bold text-sm cursor-not-allowed transition'
           : 'shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition';
+      }
+
+      const fairBox = document.getElementById('fair-gender-box');
+      const fairToggle = document.getElementById('toggle-fair-gender');
+      if (fairBox && fairToggle) {
+        const isIndiv = state.format === 'americano' || state.format === 'mexicano';
+        fairBox.classList.toggle('hidden', !isIndiv);
+        fairToggle.checked = Boolean(state.fairGenderShuffle);
       }
 
       const modeBox = document.getElementById('americano-mode-box');
@@ -3112,6 +3424,7 @@
 
     function render() {
       renderFixedPairs();
+      renderWhitelistPairs();
       renderPlayers();
       renderSettings();
       renderTabs();
@@ -3166,6 +3479,7 @@
         state.players = [];
         state.fixedPairs = [];
         state.teams = [];
+        state.whitelistPairs = [];
         state.rounds = [];
         recalculateStats();
         saveState();
@@ -3194,6 +3508,28 @@
       const btn = e.target.closest('button[data-remove-pair]');
       if (!btn) return;
       removeFixedPair(Number(btn.dataset.removePair));
+    });
+
+    document.getElementById('select-whitelist-player').addEventListener('change', () => {
+      renderWhitelistPairs();
+    });
+
+    document.getElementById('btn-add-whitelist-pair').addEventListener('click', () => {
+      const playerId = document.getElementById('select-whitelist-player').value;
+      const partnerId = document.getElementById('select-whitelist-partner').value;
+      addWhitelistPartner(playerId, partnerId);
+    });
+
+    document.getElementById('whitelist-pairs-list').addEventListener('click', e => {
+      const removePartnerBtn = e.target.closest('button[data-wl-remove-partner]');
+      if (removePartnerBtn) {
+        removeWhitelistPartner(removePartnerBtn.dataset.wlPlayer, removePartnerBtn.dataset.wlRemovePartner);
+        return;
+      }
+      const removeRuleBtn = e.target.closest('button[data-wl-remove-rule]');
+      if (removeRuleBtn) {
+        removeWhitelistRule(removeRuleBtn.dataset.wlRemoveRule);
+      }
     });
 
     function hasAnyScoredRounds() {
@@ -3259,6 +3595,13 @@
       state.format = btn.dataset.format;
       saveState();
       render();
+    });
+
+    document.getElementById('toggle-fair-gender').addEventListener('change', e => {
+      state.fairGenderShuffle = Boolean(e.target.checked);
+      saveState();
+      renderSettings();
+      showToast(state.fairGenderShuffle ? 'Fair Gender Shuffle enabled (no MM vs FF).' : 'Fair Gender Shuffle disabled.');
     });
 
     document.getElementById('americano-mode-selector').addEventListener('click', e => {
