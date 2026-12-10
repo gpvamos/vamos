@@ -760,6 +760,17 @@
           </div>
         </div>
 
+        <!-- Custom Court Labels (Alphanumeric, keeps "Court" prefix) -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-800">Court Labels (Alphanumeric)</span>
+            <span class="text-[11px] text-slate-500">“Court” stays fixed · edit number/text</span>
+          </div>
+          <div id="court-names-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
         <div class="space-y-2.5">
           <div>
             <label id="label-select-points" for="select-points" class="block text-xs font-semibold text-slate-600 mb-1.5">Total Points per Match (Auto-fill)</label>
@@ -907,6 +918,29 @@
         <button id="btn-confirm-auto-balance" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Yes, Auto-Balance</button>
       </div>
     </div>
+  </div>
+
+  <!-- Edit Court Label Modal -->
+  <div id="modal-edit-court" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <form id="form-edit-court" class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Edit Court Name</h3>
+        <button id="btn-close-edit-court" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500">
+        <span class="px-3 py-2 text-sm font-bold text-slate-500 bg-slate-100 border-r border-slate-200 select-none shrink-0">Court</span>
+        <input id="input-edit-court-suffix" type="text" maxlength="12" placeholder="1 / A / 2B" class="w-full min-w-0 px-3 py-2 text-sm font-bold text-slate-900 focus:outline-none" />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btn-cancel-edit-court" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Save</button>
+      </div>
+    </form>
   </div>
 
   <!-- Reset Confirmation Modal -->
@@ -1144,6 +1178,7 @@
       blacklistPairs: [], // [{ playerId, partnerIds: [id, ...] }]
       teams: [], // [[id1, id2], ...] used in Team Americano / Team Mexicano
       courts: 1,
+      courtNames: { 1: '1', 2: '2', 3: '3', 4: '4' },
       format: 'americano', // 'americano' | 'mexicano' | 'squad_battle'
       squadCount: 2,
       squadNames: { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D' },
@@ -1284,6 +1319,7 @@
       state.whitelistPairs = [];
       state.blacklistPairs = [];
       state.courts = 1;
+      state.courtNames = { 1: '1', 2: '2', 3: '3', 4: '4' };
       state.targetPoints = 4;
       state.format = 'americano';
       state.squadCount = 2;
@@ -1489,6 +1525,7 @@
         blacklistPairs: Array.isArray(parsed.blacklistPairs) ? parsed.blacklistPairs : [],
         teams: Array.isArray(parsed.teams) ? parsed.teams : [],
         courts: parsed.courts || 1,
+        courtNames: { 1: '1', 2: '2', 3: '3', 4: '4', ...(parsed.courtNames || {}) },
         format: parsed.format === 'random' ? 'squad_battle' : (parsed.format || 'americano'),
         squadCount: [2, 3, 4].includes(Number(parsed.squadCount)) ? Number(parsed.squadCount) : 2,
         squadNames: { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D', ...(parsed.squadNames || {}) },
@@ -1643,6 +1680,16 @@
         random: 'Squad Battle'
       };
       return map[fmt] || 'Americano';
+    }
+
+    function getCourtSuffix(courtNum) {
+      const raw = state.courtNames && state.courtNames[courtNum];
+      const clean = (raw !== undefined && raw !== null) ? String(raw).trim() : '';
+      return clean || String(courtNum);
+    }
+
+    function getCourtLabel(courtNum) {
+      return `Court ${getCourtSuffix(courtNum)}`;
     }
 
     function getSquadKeys() {
@@ -3128,7 +3175,7 @@
           const b1 = getPlayerById(m.teamB[0])?.name || '?';
           const b2 = getPlayerById(m.teamB[1])?.name || '?';
           const scoreText = (m.scoreA != null && m.scoreB != null) ? ` [${m.scoreA} - ${m.scoreB}]` : '';
-          lines.push(`🏟️ Court ${m.court}${scoreText}: ${a1} & ${a2} vs ${b1} & ${b2}`);
+          lines.push(`🏟️ ${getCourtLabel(m.court)}${scoreText}: ${a1} & ${a2} vs ${b1} & ${b2}`);
         });
         if (current.queue.length > 0) {
           const qNames = current.queue.map(id => getPlayerById(id)?.name || '?').join(', ');
@@ -3168,7 +3215,7 @@
         const b1 = getPlayerById(lr.teamB[0])?.name || '?';
         const b2 = getPlayerById(lr.teamB[1])?.name || '?';
         lines.push('');
-        lines.push(`⏱ *Longest Rally (${humanTime}):* ${a1} & ${a2} vs ${b1} & ${b2} (R${lr.roundNumber} · Court ${lr.court})`);
+        lines.push(`⏱ *Longest Rally (${humanTime}):* ${a1} & ${a2} vs ${b1} & ${b2} (R${lr.roundNumber} · ${getCourtLabel(lr.court)})`);
       }
 
       const baseUrl = getShareBaseUrl();
@@ -3716,6 +3763,23 @@
           : 'court-btn py-2.5 rounded-xl text-sm font-bold border bg-white text-slate-700 border-slate-300 hover:bg-slate-50 transition';
       });
 
+      const courtNamesGrid = document.getElementById('court-names-grid');
+      if (courtNamesGrid) {
+        const activeFocused = document.activeElement?.dataset?.courtName;
+        if (!activeFocused) {
+          let html = '';
+          for (let c = 1; c <= state.courts; c++) {
+            html += `
+              <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500">
+                <span class="px-2.5 py-1.5 text-xs font-bold text-slate-500 bg-slate-100 border-r border-slate-200 select-none shrink-0">Court</span>
+                <input type="text" data-court-name="${c}" maxlength="12" value="${escapeHtml(getCourtSuffix(c))}" placeholder="${c}" class="court-name-input w-full min-w-0 px-2 py-1.5 text-xs font-bold text-slate-800 focus:outline-none" />
+              </div>
+            `;
+          }
+          courtNamesGrid.innerHTML = html;
+        }
+      }
+
       document.querySelectorAll('.scoring-btn').forEach(btn => {
         const active = btn.dataset.scoring === state.scoringMode;
         btn.className = active
@@ -3896,7 +3960,8 @@
               <div class="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-lime-400"></span>
-                  <span class="text-sm font-bold">Court ${m.court}</span>
+                  <span class="text-sm font-bold">${escapeHtml(getCourtLabel(m.court))}</span>
+                  ${!isSharedView ? `<button type="button" data-edit-court="${m.court}" title="Edit court label" aria-label="Edit court label" class="btn-edit-court p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></button>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5">
                   <span class="court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${m.durationSec != null ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35' : (m.isPaused ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : (m.startedAt ? 'bg-lime-400/20 text-lime-300 border border-lime-400/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/35'))}" data-timer-round="${round.roundNumber}" data-timer-court="${m.court}">
@@ -4280,7 +4345,7 @@
       container.innerHTML = `
         <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="space-y-0.5">
-            <div class="text-xs font-bold text-amber-800">Round ${lr.roundNumber} · Court ${lr.court}${scoreBadge}</div>
+            <div class="text-xs font-bold text-amber-800">Round ${lr.roundNumber} · ${escapeHtml(getCourtLabel(lr.court))}${scoreBadge}</div>
             <div class="text-xs sm:text-sm font-bold text-slate-900">${a1} &amp; ${a2} <span class="text-slate-400 font-normal mx-1">vs</span> ${b1} &amp; ${b2}</div>
           </div>
           <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-200/80 text-amber-950 font-mono text-sm font-extrabold shrink-0">
@@ -4454,7 +4519,7 @@
           const scoreBadge = (m.scoreA != null && m.scoreB != null)
             ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">${m.scoreA} - ${m.scoreB}</span>`
             : '';
-          return `<div class="text-xs text-slate-700"><span class="font-bold text-emerald-700">Court ${m.court}:</span> ${a1} &amp; ${a2} <span class="text-slate-400 mx-1">vs</span> ${b1} &amp; ${b2} ${scoreBadge}</div>`;
+          return `<div class="text-xs text-slate-700"><span class="font-bold text-emerald-700">${escapeHtml(getCourtLabel(m.court))}:</span> ${a1} &amp; ${a2} <span class="text-slate-400 mx-1">vs</span> ${b1} &amp; ${b2} ${scoreBadge}</div>`;
         }).join('');
 
         const queueNames = r.queue.map(id => escapeHtml(getPlayerById(id)?.name || '?')).join(', ');
@@ -5048,6 +5113,54 @@
         : 'Scoring Rule: Total Points (auto-fill)');
     });
 
+    document.getElementById('court-names-grid').addEventListener('input', e => {
+      const inp = e.target.closest('input[data-court-name]');
+      if (!inp) return;
+      const c = Number(inp.dataset.courtName);
+      const val = inp.value.replace(/[^a-zA-Z0-9 _-]/g, '').slice(0, 12);
+      if (inp.value !== val) inp.value = val;
+      if (!state.courtNames) state.courtNames = { 1: '1', 2: '2', 3: '3', 4: '4' };
+      state.courtNames[c] = val.trim() || String(c);
+      saveState();
+      renderRounds();
+      renderStatsAndHistory();
+    });
+
+    let editingCourtNum = null;
+    const modalEditCourt = document.getElementById('modal-edit-court');
+    const inputEditCourtSuffix = document.getElementById('input-edit-court-suffix');
+    function openEditCourtModal(courtNum) {
+      editingCourtNum = courtNum;
+      inputEditCourtSuffix.value = getCourtSuffix(courtNum);
+      modalEditCourt.classList.remove('hidden');
+      modalEditCourt.classList.add('flex');
+      inputEditCourtSuffix.focus();
+      inputEditCourtSuffix.select();
+    }
+    function closeEditCourtModal() {
+      editingCourtNum = null;
+      modalEditCourt.classList.add('hidden');
+      modalEditCourt.classList.remove('flex');
+    }
+    document.getElementById('btn-close-edit-court').addEventListener('click', closeEditCourtModal);
+    document.getElementById('btn-cancel-edit-court').addEventListener('click', closeEditCourtModal);
+    document.getElementById('form-edit-court').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!editingCourtNum) return;
+      const clean = inputEditCourtSuffix.value.replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 12);
+      if (!state.courtNames) state.courtNames = { 1: '1', 2: '2', 3: '3', 4: '4' };
+      state.courtNames[editingCourtNum] = clean || String(editingCourtNum);
+      closeEditCourtModal();
+      saveState();
+      render();
+      showToast(`Updated to ${getCourtLabel(editingCourtNum)}`);
+    });
+    document.getElementById('courts-container').addEventListener('click', e => {
+      const btn = e.target.closest('button.btn-edit-court');
+      if (!btn) return;
+      openEditCourtModal(Number(btn.dataset.editCourt));
+    });
+
     document.getElementById('court-selector').addEventListener('click', e => {
       const btn = e.target.closest('.court-btn');
       if (!btn) return;
@@ -5194,12 +5307,12 @@
         if (match.isPaused) {
           match.startedAt = Date.now();
           match.isPaused = false;
-          showToast(`Court ${courtNum} timer resumed!`);
+          showToast(`${getCourtLabel(courtNum)} timer resumed!`);
         } else if (match.startedAt) {
           match.accumulatedSec = getMatchElapsedSec(match);
           match.startedAt = null;
           match.isPaused = true;
-          showToast(`Court ${courtNum} timer paused.`);
+          showToast(`${getCourtLabel(courtNum)} timer paused.`);
         }
         saveState();
         renderCurrentRound();
