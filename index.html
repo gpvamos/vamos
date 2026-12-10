@@ -783,6 +783,10 @@
       <p class="text-xs text-slate-500 mb-2">
         Paste directly from WhatsApp attendance lists or Reclub. Numbers, emojis, and status tags like <em>(lunas)/(paid)</em> are cleaned automatically.
       </p>
+      <div id="bulk-squad-wrap" class="hidden mb-2.5">
+        <label for="select-bulk-squad" class="block text-xs font-bold text-slate-700 mb-1">Assign to Squad</label>
+        <select id="select-bulk-squad" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+      </div>
       <textarea id="textarea-bulk" rows="6" placeholder="Example:&#10;Absen Padel Kamis:&#10;1. Angga (paid) ✅&#10;2. Lita (F) 🎾&#10;3. Abrar - lunas" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-2"></textarea>
       <div id="smart-paste-preview" class="text-xs text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 mb-3 max-h-20 overflow-y-auto">
         Detected 0 new players
@@ -795,6 +799,28 @@
           <button id="btn-cancel-bulk" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
           <button id="btn-save-bulk" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Add Players</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Squad Picker Prompt Modal -->
+  <div id="modal-squad-pick" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Choose Squad</h3>
+        <button id="btn-close-squad-pick" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p id="squad-pick-subtitle" class="text-xs text-slate-600">Select which Squad this player will join:</p>
+      <div id="squad-pick-options" class="grid grid-cols-1 gap-2">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="flex justify-end pt-1">
+        <button id="btn-cancel-squad-pick" type="button" class="px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
       </div>
     </div>
   </div>
@@ -2594,7 +2620,7 @@
       }
     }
 
-    function addPlayer(name) {
+    function addPlayer(name, squadKey = null) {
       const clean = name.trim();
       if (!clean) return false;
       const exists = state.players.some(p => p.name.toLowerCase() === clean.toLowerCase());
@@ -2602,10 +2628,12 @@
         showToast(`"${clean}" is already in the list.`);
         return false;
       }
+      const validKeys = getSquadKeys();
+      const chosenSquad = validKeys.includes(squadKey) ? squadKey : validKeys[state.players.length % Math.max(2, state.squadCount || 2)];
       state.players.push({
         id: uid(),
         name: clean,
-        squad: getSquadKeys()[state.players.length % Math.max(2, state.squadCount || 2)],
+        squad: chosenSquad,
         gender: DEFAULT_FEMALE_NAMES.has(clean) ? 'F' : 'M',
         active: true,
         reserve: false,
@@ -3335,7 +3363,6 @@
               ${isFixed ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">FIXED</span>' : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              ${isSquadMode ? `<button type="button" data-action="squad" data-id="${p.id}" title="Tap to switch Squad" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${getSquadBadgeClass(getPlayerSquad(p))}">${escapeHtml(getSquadDisplayName(getPlayerSquad(p)))}</button>` : ''}
               <button type="button" data-action="gender" data-id="${p.id}" title="${isFemale ? 'Female (tap to switch)' : 'Male (tap to switch)'}" aria-label="Toggle gender" class="w-7 h-7 rounded-lg border flex items-center justify-center transition ${genderBtnClass}">
                 ${genderIcon}
               </button>
@@ -3367,7 +3394,6 @@
               <span class="text-sm font-semibold text-slate-700 truncate">${escapeHtml(p.name)}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              ${isSquadMode ? `<button type="button" data-action="squad" data-id="${p.id}" title="Tap to switch Squad" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${getSquadBadgeClass(getPlayerSquad(p))}">${escapeHtml(getSquadDisplayName(getPlayerSquad(p)))}</button>` : ''}
               <button type="button" data-action="gender" data-id="${p.id}" class="w-7 h-7 rounded-lg border text-xs font-bold transition ${genderBtnClass}">${genderLabel}</button>
               <button type="button" data-action="reserve" data-id="${p.id}" title="Move to Active Players" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">↑ Active</button>
               <button type="button" data-action="remove" data-id="${p.id}" title="Remove player" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">×</button>
@@ -4341,10 +4367,55 @@
     }
 
     // Event Listeners
+    let pendingAddPlayerName = '';
+    const modalSquadPick = document.getElementById('modal-squad-pick');
+    function openSquadPickModal(playerName) {
+      pendingAddPlayerName = playerName;
+      document.getElementById('squad-pick-subtitle').innerHTML = `Add <strong>${escapeHtml(playerName)}</strong> to which Squad?`;
+      const opts = document.getElementById('squad-pick-options');
+      opts.innerHTML = getSquadKeys().map(k => `
+        <button type="button" data-pick-squad="${k}" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm font-bold transition ${getSquadBadgeClass(k)}">
+          <span>🛡️ ${escapeHtml(getSquadDisplayName(k))}</span>
+          <span class="text-xs opacity-75">Select →</span>
+        </button>
+      `).join('');
+      modalSquadPick.classList.remove('hidden');
+      modalSquadPick.classList.add('flex');
+    }
+    function closeSquadPickModal() {
+      pendingAddPlayerName = '';
+      modalSquadPick.classList.add('hidden');
+      modalSquadPick.classList.remove('flex');
+    }
+    document.getElementById('btn-close-squad-pick').addEventListener('click', closeSquadPickModal);
+    document.getElementById('btn-cancel-squad-pick').addEventListener('click', closeSquadPickModal);
+    document.getElementById('squad-pick-options').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-pick-squad]');
+      if (!btn || !pendingAddPlayerName) return;
+      const sqKey = btn.dataset.pickSquad;
+      const nameToAdd = pendingAddPlayerName;
+      closeSquadPickModal();
+      if (addPlayer(nameToAdd, sqKey)) {
+        const input = document.getElementById('input-player-name');
+        input.value = '';
+        showToast(`${nameToAdd} added to ${getSquadDisplayName(sqKey)}.`);
+      }
+    });
+
     document.getElementById('form-add-player').addEventListener('submit', e => {
       e.preventDefault();
       const input = document.getElementById('input-player-name');
-      if (addPlayer(input.value)) {
+      const clean = input.value.trim();
+      if (!clean) return;
+      if (state.players.some(p => p.name.toLowerCase() === clean.toLowerCase())) {
+        showToast(`"${clean}" is already in the list.`);
+        return;
+      }
+      if (state.format === 'squad_battle') {
+        openSquadPickModal(clean);
+        return;
+      }
+      if (addPlayer(clean)) {
         input.value = '';
         input.focus();
       }
@@ -5419,6 +5490,15 @@
     // Bulk Modal
     const modalBulk = document.getElementById('modal-bulk');
     function openBulkModal() {
+      const bulkWrap = document.getElementById('bulk-squad-wrap');
+      const bulkSel = document.getElementById('select-bulk-squad');
+      if (bulkWrap && bulkSel) {
+        const isSq = state.format === 'squad_battle';
+        bulkWrap.classList.toggle('hidden', !isSq);
+        if (isSq) {
+          bulkSel.innerHTML = getSquadKeys().map(k => `<option value="${k}">🛡️ ${escapeHtml(getSquadDisplayName(k))}</option>`).join('');
+        }
+      }
       updateSmartPastePreview();
       modalBulk.classList.remove('hidden');
       modalBulk.classList.add('flex');
@@ -5523,12 +5603,17 @@
     document.getElementById('btn-save-bulk').addEventListener('click', () => {
       const raw = document.getElementById('textarea-bulk').value;
       const parsed = parseSmartPaste(raw);
+      const bulkSquad = state.format === 'squad_battle'
+        ? (document.getElementById('select-bulk-squad')?.value || getSquadKeys()[0])
+        : getSquadKeys()[0];
       parsed.forEach(item => {
         state.players.push({
           id: uid(),
           name: item.name,
+          squad: bulkSquad,
           gender: item.gender,
           active: true,
+          reserve: false,
           played: 0,
           satOut: 0,
           points: 0,
