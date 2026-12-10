@@ -670,6 +670,63 @@
               </button>
             </div>
           </div>
+
+          <!-- Squad Battle Round Mode & Max Appearance (Only active in Squad Battle) -->
+          <div id="squad-mode-box" class="hidden mt-3 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-950">Squad Battle Round Mode</span>
+                <span id="squad-mode-hint" class="text-[11px] font-semibold text-emerald-700"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-2" id="squad-mode-selector">
+                <button type="button" data-sq-mode="generative" class="squad-mode-btn py-2 px-3 rounded-xl text-xs font-bold border transition text-left">
+                  <div>Generative</div>
+                  <div class="text-[10px] font-normal opacity-80">1 round per Start Round</div>
+                </button>
+                <button type="button" data-sq-mode="arranged" class="squad-mode-btn py-2 px-3 rounded-xl text-xs font-bold border transition text-left">
+                  <div>Arranged</div>
+                  <div class="text-[10px] font-normal opacity-80">Set total rounds upfront</div>
+                </button>
+              </div>
+              <div id="squad-rounds-wrap" class="hidden flex items-center justify-between gap-3 pt-1">
+                <label for="input-squad-rounds" class="text-xs font-semibold text-emerald-950">Number of Rounds (1–99)</label>
+                <input
+                  id="input-squad-rounds"
+                  type="number"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  min="1"
+                  max="99"
+                  value="8"
+                  class="w-20 text-center px-2.5 py-1.5 text-sm font-bold rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+
+            <div class="pt-2.5 border-t border-emerald-200/80 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-emerald-950">Maximum Player’s Appearance</div>
+                <div class="text-[11px] text-emerald-800/80">Max matches a player can play (1–99). Turn off for unlimited.</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <input
+                  id="input-squad-max-app"
+                  type="number"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  min="1"
+                  max="99"
+                  value="4"
+                  aria-label="Maximum Player's Appearance"
+                  class="w-16 text-center px-2 py-1.5 text-sm font-bold rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-40 disabled:bg-slate-100"
+                />
+                <label class="inline-flex items-center cursor-pointer shrink-0">
+                  <input id="toggle-squad-max-app" type="checkbox" class="sr-only peer" />
+                  <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-600 relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                </label>
+              </div>
+            </div>
+          </div>
         </div>
 
         <p id="mode-description" class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3.5 py-3 border border-slate-100 leading-relaxed">
@@ -1085,6 +1142,10 @@
       squadCount: 2,
       squadNames: { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D' },
       americanoMode: 'generative', // 'generative' | 'arranged'
+      squadRoundMode: 'generative', // 'generative' | 'arranged'
+      squadArrangedRounds: 8,
+      squadMaxAppearancesEnabled: false,
+      squadMaxAppearances: 4,
       fairGenderShuffle: false,
       scoringMode: 'total', // 'total' | 'race'
       targetPoints: 4,
@@ -1222,6 +1283,10 @@
       state.squadCount = 2;
       state.squadNames = { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D' };
       state.americanoMode = 'generative';
+      state.squadRoundMode = 'generative';
+      state.squadArrangedRounds = 8;
+      state.squadMaxAppearancesEnabled = false;
+      state.squadMaxAppearances = 4;
       state.fairGenderShuffle = false;
       state.rounds = [];
       state.matchFinished = false;
@@ -1422,6 +1487,10 @@
         squadCount: [2, 3, 4].includes(Number(parsed.squadCount)) ? Number(parsed.squadCount) : 2,
         squadNames: { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D', ...(parsed.squadNames || {}) },
         americanoMode: parsed.americanoMode === 'arranged' ? 'arranged' : 'generative',
+        squadRoundMode: parsed.squadRoundMode === 'arranged' ? 'arranged' : 'generative',
+        squadArrangedRounds: Math.max(1, Math.min(99, Number(parsed.squadArrangedRounds) || 8)),
+        squadMaxAppearancesEnabled: Boolean(parsed.squadMaxAppearancesEnabled),
+        squadMaxAppearances: Math.max(1, Math.min(99, Number(parsed.squadMaxAppearances) || 4)),
         fairGenderShuffle: Boolean(parsed.fairGenderShuffle),
         scoringMode: parsed.scoringMode === 'race' ? 'race' : 'total',
         targetPoints: parsed.targetPoints || 4,
@@ -2143,10 +2212,18 @@
       return ['americano', 'team_americano', 'mixed_americano'].includes(state.format);
     }
 
+    function isArrangedModeActive() {
+      return (isArrangedModeActive()) ||
+        (state.format === 'squad_battle' && state.squadRoundMode === 'arranged');
+    }
+
     function getArrangedRoundCount() {
       const activePlayers = state.players.filter(p => p.active && !isReservePlayer(p));
       const n = activePlayers.length;
       if (n < 4) return 0;
+      if (state.format === 'squad_battle') {
+        return Math.max(1, Math.min(99, Number(state.squadArrangedRounds) || 8));
+      }
       const c = Math.max(1, Math.min(state.courts, Math.floor(n / 4)));
       if (state.format === 'team_americano') {
         const activeIds = new Set(activePlayers.map(p => p.id));
@@ -2180,13 +2257,24 @@
         recalculateStats();
       }
       for (let i = 0; i < totalRounds; i++) {
-        generateRound(false, true);
+        const added = generateRound(false, true);
+        if (!added) break;
       }
       viewedRoundIndex = 0;
       saveState();
       render();
       scrollToRoundSlide(0, false);
-      showToast(`Arranged ${state.rounds.length} rounds for full rotation!`);
+      if (state.rounds.length === 0) {
+        showToast(state.format === 'squad_battle'
+          ? 'Could not form cross-squad matchups. Check Squad assignments in Players tab.'
+          : 'Could not arrange rounds.');
+      } else if (state.format === 'squad_battle' && state.squadMaxAppearancesEnabled && state.rounds.length < totalRounds) {
+        showToast(`Arranged ${state.rounds.length} rounds (Max Appearance ${state.squadMaxAppearances} reached).`);
+      } else {
+        showToast(state.format === 'squad_battle'
+          ? `Arranged ${state.rounds.length} Squad Battle rounds!`
+          : `Arranged ${state.rounds.length} rounds for full rotation!`);
+      }
     }
 
     function generateRound(replaceCurrent = false, silent = false) {
@@ -2196,10 +2284,12 @@
           state.rounds.pop();
         }
         recalculateStats();
-        saveState();
-        render();
-        showToast('Need at least 4 active players to start.');
-        return;
+        if (!silent) {
+          saveState();
+          render();
+          showToast('Need at least 4 active players to start.');
+        }
+        return false;
       }
 
       if (replaceCurrent && state.rounds.length > 0) {
@@ -2303,10 +2393,20 @@
         const maxCourtsPossible = Math.floor(activePlayers.length / 4);
         const courtsToUse = Math.min(state.courts, maxCourtsPossible);
 
+        // Enforce Maximum Player's Appearance (only in Squad Battle)
+        const useMaxApp = Boolean(state.squadMaxAppearancesEnabled);
+        const maxAppLimit = useMaxApp ? Math.max(1, Math.min(99, Number(state.squadMaxAppearances) || 1)) : Infinity;
+        const eligibleSquadPlayers = useMaxApp
+          ? activePlayers.filter(p => (p.played || 0) < maxAppLimit)
+          : activePlayers;
+        const cappedQueueIds = useMaxApp
+          ? activePlayers.filter(p => (p.played || 0) >= maxAppLimit).map(p => p.id)
+          : [];
+
         // Build candidate pairs inside each Squad (respecting Fixed Pairs, Whitelist/Blacklist, and least-played)
         const squadPools = {};
         keys.forEach(k => { squadPools[k] = []; });
-        activePlayers.forEach(p => {
+        eligibleSquadPlayers.forEach(p => {
           const sq = getPlayerSquad(p);
           if (!squadPools[sq]) squadPools[sq] = [];
           squadPools[sq].push(p);
@@ -2378,10 +2478,14 @@
         const squadsWithPairs = new Set(allSquadPairs.map(p => p.squad));
         if (squadsWithPairs.size < 2) {
           recalculateStats();
-          saveState();
-          render();
-          showToast('Assign at least 2 players to 2 different Squads in the Players tab (or tap ⚡ Auto-Balance).');
-          return;
+          if (!silent) {
+            saveState();
+            render();
+            showToast(cappedQueueIds.length > 0
+              ? `Maximum Player’s Appearance (${maxAppLimit}) reached for available players.`
+              : 'Assign at least 2 players to 2 different Squads in the Players tab (or tap ⚡ Auto-Balance).');
+          }
+          return false;
         }
 
         // Order pairs by least played, then highest satOut
@@ -2440,16 +2544,20 @@
 
         if (matches.length === 0) {
           recalculateStats();
-          saveState();
-          render();
-          showToast('Could not form cross-squad matchups. Check Squad assignments in Players tab.');
-          return;
+          if (!silent) {
+            saveState();
+            render();
+            showToast(cappedQueueIds.length > 0
+              ? `Maximum Player’s Appearance (${maxAppLimit}) reached for available players.`
+              : 'Could not form cross-squad matchups. Check Squad assignments in Players tab.');
+          }
+          return false;
         }
 
         const sittingPairIds = orderedPairs
           .filter((_, idx) => !matchedPairIndices.has(idx))
           .flatMap(p => p.ids);
-        queueIds = [...sittingPairIds, ...oddQueueIds];
+        queueIds = [...sittingPairIds, ...oddQueueIds, ...cappedQueueIds];
       } else if (state.format === 'king_of_hill' && state.rounds.length > 0) {
         const prevRound = state.rounds[state.rounds.length - 1];
         const activeIds = new Set(activePlayers.map(p => p.id));
@@ -2649,6 +2757,7 @@
         render();
         scrollToRoundSlide(viewedRoundIndex, false);
       }
+      return true;
     }
 
     function addPlayer(name, squadKey = null) {
@@ -2702,7 +2811,7 @@
       const reserveIds = state.players.filter(p => isReservePlayer(p)).map(p => p.id);
       if (reserveIds.length === 0) return;
       state.rounds.forEach(r => {
-        const hasOpenMatch = r.matches.some(m => m.scoreA === null && m.scoreB === null);
+        const hasOpenMatch = r.matches.some(m => m.scoreA == null && m.scoreB == null);
         if (!hasOpenMatch) return;
         const playingSet = new Set(r.matches.flatMap(m => [...m.teamA, ...m.teamB]));
         const qSet = new Set(r.queue || []);
@@ -2943,13 +3052,13 @@
           else match.scoreB = clamped;
         }
 
-        if ((match.startedAt || match.isPaused || (match.accumulatedSec || 0) > 0) && match.durationSec == null && match.scoreA !== null && match.scoreB !== null) {
+        if ((match.startedAt || match.isPaused || (match.accumulatedSec || 0) > 0) && match.durationSec == null && match.scoreA != null && match.scoreB != null) {
           match.durationSec = Math.max(1, getMatchElapsedSec(match));
           match.isPaused = false;
         }
       }
 
-      if (match.scoreA === null || match.scoreB === null) {
+      if (match.scoreA == null || match.scoreB == null) {
         match.durationSec = null;
       }
 
@@ -2966,7 +3075,7 @@
       state.rounds = [];
       state.longestRally = null;
       recalculateStats();
-      if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+      if (isArrangedModeActive()) {
         generateArrangedRounds(true);
       } else {
         generateRound(false);
@@ -3012,7 +3121,7 @@
           const a2 = getPlayerById(m.teamA[1])?.name || '?';
           const b1 = getPlayerById(m.teamB[0])?.name || '?';
           const b2 = getPlayerById(m.teamB[1])?.name || '?';
-          const scoreText = (m.scoreA !== null && m.scoreB !== null) ? ` [${m.scoreA} - ${m.scoreB}]` : '';
+          const scoreText = (m.scoreA != null && m.scoreB != null) ? ` [${m.scoreA} - ${m.scoreB}]` : '';
           lines.push(`🏟️ Court ${m.court}${scoreText}: ${a1} & ${a2} vs ${b1} & ${b2}`);
         });
         if (current.queue.length > 0) {
@@ -3558,6 +3667,42 @@
         }
       }
 
+      const sqModeBox = document.getElementById('squad-mode-box');
+      if (sqModeBox) {
+        const isSq = state.format === 'squad_battle';
+        sqModeBox.classList.toggle('hidden', !isSq);
+        if (isSq) {
+          const sqHint = document.getElementById('squad-mode-hint');
+          const sqRounds = Math.max(1, Math.min(99, Number(state.squadArrangedRounds) || 8));
+          if (sqHint) {
+            sqHint.textContent = state.squadRoundMode === 'arranged'
+              ? `Arranged = ${sqRounds} round${sqRounds > 1 ? 's' : ''}`
+              : '1 round per Start Round';
+          }
+          document.querySelectorAll('.squad-mode-btn').forEach(btn => {
+            const active = btn.dataset.sqMode === state.squadRoundMode;
+            btn.className = active
+              ? 'squad-mode-btn py-2 px-3 rounded-xl text-xs font-bold border bg-emerald-600 text-white border-emerald-600 shadow-xs transition text-left'
+              : 'squad-mode-btn py-2 px-3 rounded-xl text-xs font-bold border bg-white text-slate-700 border-emerald-200 hover:bg-emerald-50 transition text-left';
+          });
+          const roundsWrap = document.getElementById('squad-rounds-wrap');
+          const roundsInput = document.getElementById('input-squad-rounds');
+          if (roundsWrap) roundsWrap.classList.toggle('hidden', state.squadRoundMode !== 'arranged');
+          if (roundsInput && document.activeElement !== roundsInput) {
+            roundsInput.value = sqRounds;
+          }
+          const maxAppToggle = document.getElementById('toggle-squad-max-app');
+          const maxAppInput = document.getElementById('input-squad-max-app');
+          if (maxAppToggle) maxAppToggle.checked = Boolean(state.squadMaxAppearancesEnabled);
+          if (maxAppInput) {
+            maxAppInput.disabled = !state.squadMaxAppearancesEnabled;
+            if (document.activeElement !== maxAppInput) {
+              maxAppInput.value = Math.max(1, Math.min(99, Number(state.squadMaxAppearances) || 4));
+            }
+          }
+        }
+      }
+
       document.querySelectorAll('.court-btn').forEach(btn => {
         const val = Number(btn.dataset.courts);
         btn.className = val === state.courts
@@ -3737,8 +3882,8 @@
           const b2 = escapeHtml(getPlayerById(m.teamB[1])?.name || '?');
           const fixedA = isPairFixed(m.teamA);
           const fixedB = isPairFixed(m.teamB);
-          const valA = m.scoreA !== null ? m.scoreA : '';
-          const valB = m.scoreB !== null ? m.scoreB : '';
+          const valA = m.scoreA != null ? m.scoreA : '';
+          const valB = m.scoreB != null ? m.scoreB : '';
 
           return `
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
@@ -4124,7 +4269,7 @@
       const mins = Math.floor(lr.durationSec / 60);
       const secs = lr.durationSec % 60;
       const humanTime = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
-      const scoreBadge = (lr.scoreA !== null && lr.scoreB !== null) ? ` · Score ${lr.scoreA} - ${lr.scoreB}` : '';
+      const scoreBadge = (lr.scoreA != null && lr.scoreB != null) ? ` · Score ${lr.scoreA} - ${lr.scoreB}` : '';
 
       container.innerHTML = `
         <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -4170,7 +4315,7 @@
           });
           state.rounds.forEach(r => {
             r.matches.forEach(m => {
-              if (m.scoreA === null || m.scoreB === null) return;
+              if (m.scoreA == null || m.scoreB == null) return;
               const sqA = getPlayerSquad(m.teamA[0]);
               const sqB = getPlayerSquad(m.teamB[0]);
               if (sqMap[sqA]) {
@@ -4300,7 +4445,7 @@
           const a2 = escapeHtml(getPlayerById(m.teamA[1])?.name || '?');
           const b1 = escapeHtml(getPlayerById(m.teamB[0])?.name || '?');
           const b2 = escapeHtml(getPlayerById(m.teamB[1])?.name || '?');
-          const scoreBadge = (m.scoreA !== null && m.scoreB !== null)
+          const scoreBadge = (m.scoreA != null && m.scoreB != null)
             ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">${m.scoreA} - ${m.scoreB}</span>`
             : '';
           return `<div class="text-xs text-slate-700"><span class="font-bold text-emerald-700">Court ${m.court}:</span> ${a1} &amp; ${a2} <span class="text-slate-400 mx-1">vs</span> ${b1} &amp; ${b2} ${scoreBadge}</div>`;
@@ -4587,7 +4732,7 @@
     });
 
     function hasAnyScoredRounds() {
-      return state.rounds.some(r => r.matches.some(m => m.scoreA !== null || m.scoreB !== null));
+      return state.rounds.some(r => r.matches.some(m => m.scoreA != null || m.scoreB != null));
     }
 
     const modalArranged = document.getElementById('modal-arranged-confirm');
@@ -4603,7 +4748,8 @@
 
       if (cnt <= 0) {
         state.format = targetFormat;
-        state.americanoMode = 'arranged';
+        if (targetFormat === 'squad_battle') state.squadRoundMode = 'arranged';
+        else state.americanoMode = 'arranged';
         saveState();
         render();
         showToast('Need at least 4 active players to arrange rounds.');
@@ -4612,7 +4758,12 @@
 
       pendingArrangedFormat = targetFormat;
       const hasExisting = state.rounds.length > 0;
-      arrangedModalDesc.innerHTML = `System will generate <strong>${cnt} rounds</strong> (${escapeHtml(getFormatLabel(targetFormat))}) so everyone rotates according to Americano rules.${hasExisting ? ' Existing rounds/scores will be replaced.' : ''} Continue?`;
+      const maxAppNote = (targetFormat === 'squad_battle' && state.squadMaxAppearancesEnabled)
+        ? ` (Max ${state.squadMaxAppearances} appearance${state.squadMaxAppearances > 1 ? 's' : ''} per player)`
+        : '';
+      arrangedModalDesc.innerHTML = targetFormat === 'squad_battle'
+        ? `System will generate up to <strong>${cnt} rounds</strong> (Squad Battle)${maxAppNote}.${hasExisting ? ' Existing rounds/scores will be replaced.' : ''} Continue?`
+        : `System will generate <strong>${cnt} rounds</strong> (${escapeHtml(getFormatLabel(targetFormat))}) so everyone rotates according to Americano rules.${hasExisting ? ' Existing rounds/scores will be replaced.' : ''} Continue?`;
       btnArrangedYes.textContent = `Yes, Generate ${cnt} Rounds`;
       modalArranged.classList.remove('hidden');
       modalArranged.classList.add('flex');
@@ -4630,17 +4781,13 @@
       if (pendingArrangedFormat) {
         state.format = pendingArrangedFormat;
       }
-      state.americanoMode = 'arranged';
+      if (state.format === 'squad_battle') state.squadRoundMode = 'arranged';
+      else state.americanoMode = 'arranged';
       closeArrangedModal();
-      generateArrangedRounds(true);
       state.matchFinished = false;
       state.matchStarted = true;
-      viewedRoundIndex = 0;
       state.activeTab = 'live';
-      saveState();
-      render();
-      scrollToRoundSlide(0, false);
-      showToast(`Arranged ${state.rounds.length} rounds! Tap Start Match on each court when ready.`);
+      generateArrangedRounds(true);
     });
 
     document.getElementById('format-selector').addEventListener('click', e => {
@@ -4657,6 +4804,62 @@
       renderSettings();
       showToast(state.fairGenderShuffle ? 'Fair Gender Shuffle enabled (no MM vs FF).' : 'Fair Gender Shuffle disabled.');
     });
+
+    document.getElementById('squad-mode-selector').addEventListener('click', e => {
+      const btn = e.target.closest('.squad-mode-btn');
+      if (!btn) return;
+      state.squadRoundMode = btn.dataset.sqMode === 'arranged' ? 'arranged' : 'generative';
+      saveState();
+      render();
+    });
+
+    const inputSquadRounds = document.getElementById('input-squad-rounds');
+    if (inputSquadRounds) {
+      const commitSquadRounds = () => {
+        const val = Math.max(1, Math.min(99, parseInt(inputSquadRounds.value, 10) || 1));
+        state.squadArrangedRounds = val;
+        inputSquadRounds.value = val;
+        saveState();
+        renderSettings();
+      };
+      inputSquadRounds.addEventListener('input', () => {
+        const raw = parseInt(inputSquadRounds.value, 10);
+        if (!Number.isNaN(raw) && raw >= 1 && raw <= 99) {
+          state.squadArrangedRounds = raw;
+          saveState();
+        }
+      });
+      inputSquadRounds.addEventListener('change', commitSquadRounds);
+      inputSquadRounds.addEventListener('blur', commitSquadRounds);
+    }
+
+    const toggleSquadMaxApp = document.getElementById('toggle-squad-max-app');
+    const inputSquadMaxApp = document.getElementById('input-squad-max-app');
+    if (toggleSquadMaxApp) {
+      toggleSquadMaxApp.addEventListener('change', () => {
+        state.squadMaxAppearancesEnabled = toggleSquadMaxApp.checked;
+        saveState();
+        renderSettings();
+      });
+    }
+    if (inputSquadMaxApp) {
+      const commitSquadMaxApp = () => {
+        const val = Math.max(1, Math.min(99, parseInt(inputSquadMaxApp.value, 10) || 1));
+        state.squadMaxAppearances = val;
+        inputSquadMaxApp.value = val;
+        saveState();
+        renderSettings();
+      };
+      inputSquadMaxApp.addEventListener('input', () => {
+        const raw = parseInt(inputSquadMaxApp.value, 10);
+        if (!Number.isNaN(raw) && raw >= 1 && raw <= 99) {
+          state.squadMaxAppearances = raw;
+          saveState();
+        }
+      });
+      inputSquadMaxApp.addEventListener('change', commitSquadMaxApp);
+      inputSquadMaxApp.addEventListener('blur', commitSquadMaxApp);
+    }
 
     document.getElementById('americano-mode-selector').addEventListener('click', e => {
       const btn = e.target.closest('.americano-mode-btn');
@@ -5064,9 +5267,9 @@
 
     function requestReshuffle(fromSettings = false) {
       const current = state.rounds[state.rounds.length - 1];
-      const hasScores = current && current.matches.some(m => m.scoreA !== null || m.scoreB !== null);
+      const hasScores = current && current.matches.some(m => m.scoreA != null || m.scoreB != null);
       if (!hasScores && !hasAnyScoredRounds()) {
-        if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+        if (isArrangedModeActive()) {
           generateArrangedRounds(true);
         } else {
           generateRound(true);
@@ -5166,17 +5369,17 @@
       const activePlayers = state.players.filter(p => p.active && !isReservePlayer(p));
       if (activePlayers.length >= 4) {
         if (state.rounds.length === 0) {
-          if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+          if (isArrangedModeActive()) {
             generateArrangedRounds(true);
             return;
           } else {
             generateRound(false, true);
           }
-        } else if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+        } else if (isArrangedModeActive()) {
           const targetTotal = getArrangedRoundCount();
           const remaining = Math.max(0, targetTotal - state.rounds.length);
           for (let i = 0; i < remaining; i++) {
-            generateRound(false, true);
+            if (!generateRound(false, true)) break;
           }
         }
       }
@@ -5190,13 +5393,13 @@
 
     document.getElementById('btn-start-match').addEventListener('click', () => {
       if (hasAnyScoredRounds()) return;
-      if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
+      if (isArrangedModeActive()) {
         openArrangedModal(state.format);
         return;
       }
       state.matchFinished = false;
       state.matchStarted = true;
-      const hasAnyScore = state.rounds.some(r => r.matches.some(m => m.scoreA !== null || m.scoreB !== null));
+      const hasAnyScore = state.rounds.some(r => r.matches.some(m => m.scoreA != null || m.scoreB != null));
       if (state.rounds.length === 0) {
         generateRound(false);
       } else if (!hasAnyScore && state.rounds.length === 1) {

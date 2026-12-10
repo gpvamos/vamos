@@ -468,7 +468,7 @@
       const mins = Math.floor(lr.durationSec / 60);
       const secs = lr.durationSec % 60;
       const humanTime = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
-      const scoreBadge = (lr.scoreA !== null && lr.scoreB !== null) ? ` · Score ${lr.scoreA} - ${lr.scoreB}` : '';
+      const scoreBadge = (lr.scoreA != null && lr.scoreB != null) ? ` · Score ${lr.scoreA} - ${lr.scoreB}` : '';
 
       container.innerHTML = `
         <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -747,7 +747,7 @@
           const a2 = escapeHtml(getPlayerById(m.teamA[1])?.name || '?');
           const b1 = escapeHtml(getPlayerById(m.teamB[0])?.name || '?');
           const b2 = escapeHtml(getPlayerById(m.teamB[1])?.name || '?');
-          const scoreBadge = (m.scoreA !== null && m.scoreB !== null)
+          const scoreBadge = (m.scoreA != null && m.scoreB != null)
             ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">${m.scoreA} - ${m.scoreB}</span>`
             : '';
           return `<div class="text-xs text-slate-700"><span class="font-bold text-emerald-700">Court ${m.court}:</span> ${a1} &amp; ${a2} <span class="text-slate-400 mx-1">vs</span> ${b1} &amp; ${b2} ${scoreBadge}</div>`;
@@ -758,7 +758,7 @@
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
             <div class="text-xs font-bold text-slate-900">Round ${r.roundNumber}</div>
             ${matchesHtml}
-            ${(r.queue && r.queue.length > 0) ? `<div class="text-[11px] text-amber-800 pt-0.5">Resting: ${queueNames}</div>` : ''}
+            ${(r.queue && r.queue.length > 0) ? `<div class="text-[11px] text-amber-800 pt-0.5">Rest: ${queueNames}</div>` : ''}
           </div>
         `;
       }).join('');
