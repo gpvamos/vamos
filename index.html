@@ -1210,12 +1210,12 @@
       try {
         const url = new URL(window.location.href);
         if (state.sessionMeta && state.sessionMeta.initialized && state.sessionId) {
+          url.searchParams.delete('home');
           url.searchParams.set('s', state.sessionId);
+          history.replaceState(null, '', url.toString());
         } else {
-          url.searchParams.delete('s');
-          url.searchParams.delete('cohost');
+          history.replaceState(null, '', window.location.pathname + '?home');
         }
-        history.replaceState(null, '', url.toString());
       } catch (e) {}
     }
 
