@@ -287,6 +287,19 @@
 
     <!-- TAB 2: LEADERBOARD & HISTORY -->
     <section id="panel-leaderboard" class="hidden space-y-4">
+        <!-- Squad Battle Standings -->
+        <div id="squad-standings-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">🛡️ Squad Battle Standings</h3>
+              <p class="text-xs text-slate-500">Total squad wins &amp; points across all courts</p>
+            </div>
+          </div>
+          <div id="squad-standings-container" class="overflow-x-auto">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
         <!-- Player Standings & Play Count -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -374,6 +387,42 @@
           </div>
         </div>
 
+        <!-- Squad Battle Setup (visible in Squad Battle format) -->
+        <div id="squad-battle-section" class="hidden bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm">🛡️</span>
+              <span class="text-xs sm:text-sm font-bold text-emerald-950">Squad Battle Setup (2–4 Squads)</span>
+            </div>
+            <button id="btn-auto-balance-squads" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
+              ⚡ Auto-Balance Squads
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold text-emerald-900">Squads:</span>
+            <div id="squad-count-selector" class="inline-flex rounded-xl bg-white p-0.5 border border-emerald-200 gap-1">
+              <button type="button" data-squad-count="2" class="squad-count-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">2 Squads</button>
+              <button type="button" data-squad-count="3" class="squad-count-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">3 Squads</button>
+              <button type="button" data-squad-count="4" class="squad-count-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">4 Squads</button>
+            </div>
+          </div>
+          <div id="squad-names-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- Rendered by JS -->
+          </div>
+          <div class="pt-1 border-t border-emerald-200/80 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-emerald-950">📤 Share Captain Form (squad.html)</span>
+              <button id="btn-sync-captain-forms" type="button" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 transition">
+                🔄 Sync Captain Forms
+              </button>
+            </div>
+            <div id="squad-captain-links" class="flex flex-wrap gap-1.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+          <p class="text-[11px] text-emerald-800/80">Tap the Squad badge next to each player below to assign or switch their Squad.</p>
+        </div>
+
         <!-- Add Single Player -->
         <form id="form-add-player" class="flex gap-2">
           <input
@@ -391,6 +440,35 @@
         <!-- Players List -->
         <div id="players-list" class="space-y-1.5">
           <!-- Rendered by JS -->
+        </div>
+
+        <!-- Reserve Player List Section -->
+        <div id="reserve-players-section" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm">🪑</span>
+              <span class="text-xs sm:text-sm font-bold text-slate-800">Reserve Player List</span>
+            </div>
+            <span id="reserve-player-count" class="text-[11px] font-semibold text-slate-700 bg-slate-200/80 px-2 py-0.5 rounded-full">0 reserve</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Backup players stay in the roster but are excluded from round shuffling.</p>
+
+          <form id="form-add-reserve" class="flex gap-2">
+            <input
+              id="input-reserve-name"
+              type="text"
+              placeholder="Add reserve player..."
+              maxlength="28"
+              class="flex-1 min-w-0 px-3 py-1.5 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-slate-500"
+            />
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition shrink-0">
+              + Reserve
+            </button>
+          </form>
+
+          <div id="reserve-players-list" class="space-y-1.5">
+            <!-- Rendered by JS -->
+          </div>
         </div>
 
         <!-- Fixed Pairs / Teams Section -->
@@ -551,7 +629,7 @@
               <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Special</div>
               <div class="grid grid-cols-2 gap-1.5">
                 <button type="button" data-format="king_of_hill" class="format-btn py-2 px-2 rounded-xl text-xs font-bold border transition">King of the Hill</button>
-                <button type="button" data-format="random" class="format-btn py-2 px-2 rounded-xl text-xs font-bold border transition">Full Random</button>
+                <button type="button" data-format="squad_battle" class="format-btn py-2 px-2 rounded-xl text-xs font-bold border transition">Squad Battle</button>
               </div>
             </div>
           </div>
@@ -917,7 +995,9 @@
       blacklistPairs: [], // [{ playerId, partnerIds: [id, ...] }]
       teams: [], // [[id1, id2], ...] used in Team Americano / Team Mexicano
       courts: 1,
-      format: 'americano', // 'americano' | 'mexicano' | 'random'
+      format: 'americano', // 'americano' | 'mexicano' | 'squad_battle'
+      squadCount: 2,
+      squadNames: { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D' },
       americanoMode: 'generative', // 'generative' | 'arranged'
       fairGenderShuffle: false,
       scoringMode: 'total', // 'total' | 'race'
@@ -967,7 +1047,7 @@
       try {
         const payload = { ...buildCompactShareObject(), u: Date.now() };
         const res = await fetch(`${FIREBASE_DB_URL}/sessions/${encodeURIComponent(sid)}.json`, {
-          method: 'PUT',
+          method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
@@ -1013,6 +1093,8 @@
       state.courts = 1;
       state.targetPoints = 4;
       state.format = 'americano';
+      state.squadCount = 2;
+      state.squadNames = { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D' };
       state.americanoMode = 'generative';
       state.fairGenderShuffle = false;
       state.rounds = [];
@@ -1071,7 +1153,9 @@
           state.sessionMeta.location || '',
           state.sessionMeta.date || '',
           state.sessionMeta.time || ''
-        ] : null
+        ] : null,
+        sqCount: state.squadCount || 2,
+        sqNames: state.squadNames || { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D' }
       };
     }
 
@@ -1201,14 +1285,19 @@
             state = {
               players: parsed.players.map(p => ({
                 ...p,
-                gender: p.gender === 'F' ? 'F' : (p.gender === 'M' ? 'M' : (DEFAULT_FEMALE_NAMES.has(p.name) ? 'F' : 'M'))
+                gender: p.gender === 'F' ? 'F' : (p.gender === 'M' ? 'M' : (DEFAULT_FEMALE_NAMES.has(p.name) ? 'F' : 'M')),
+                squad: ['A', 'B', 'C', 'D'].includes(p.squad) ? p.squad : 'A',
+                reserve: Boolean(p.reserve),
+                active: p.reserve ? false : (p.active !== undefined ? Boolean(p.active) : true)
               })),
               fixedPairs: Array.isArray(parsed.fixedPairs) ? parsed.fixedPairs : [],
               whitelistPairs: Array.isArray(parsed.whitelistPairs) ? parsed.whitelistPairs : [],
               blacklistPairs: Array.isArray(parsed.blacklistPairs) ? parsed.blacklistPairs : [],
               teams: Array.isArray(parsed.teams) ? parsed.teams : [],
               courts: parsed.courts || 1,
-              format: parsed.format || 'americano',
+              format: parsed.format === 'random' ? 'squad_battle' : (parsed.format || 'americano'),
+              squadCount: [2, 3, 4].includes(Number(parsed.squadCount)) ? Number(parsed.squadCount) : 2,
+              squadNames: { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D', ...(parsed.squadNames || {}) },
               americanoMode: parsed.americanoMode === 'arranged' ? 'arranged' : 'generative',
               fairGenderShuffle: Boolean(parsed.fairGenderShuffle),
               scoringMode: parsed.scoringMode === 'race' ? 'race' : 'total',
@@ -1270,9 +1359,60 @@
         team_americano: 'Team Americano',
         team_mexicano: 'Team Mexicano',
         king_of_hill: 'King of the Hill',
-        random: 'Full Random'
+        squad_battle: 'Squad Battle',
+        random: 'Squad Battle'
       };
       return map[fmt] || 'Americano';
+    }
+
+    function getSquadKeys() {
+      const cnt = [2, 3, 4].includes(Number(state.squadCount)) ? Number(state.squadCount) : 2;
+      return ['A', 'B', 'C', 'D'].slice(0, cnt);
+    }
+
+    function getPlayerSquad(playerOrId) {
+      const p = typeof playerOrId === 'string' ? getPlayerById(playerOrId) : playerOrId;
+      const keys = getSquadKeys();
+      return p && keys.includes(p.squad) ? p.squad : keys[0];
+    }
+
+    function getSquadDisplayName(key) {
+      return (state.squadNames && state.squadNames[key]) ? state.squadNames[key] : `Squad ${key}`;
+    }
+
+    function getSquadBadgeClass(key) {
+      const map = {
+        A: 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200',
+        B: 'bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-200',
+        C: 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200',
+        D: 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200'
+      };
+      return map[key] || map.A;
+    }
+
+    function cyclePlayerSquad(id) {
+      const p = getPlayerById(id);
+      if (!p) return;
+      const keys = getSquadKeys();
+      const idx = keys.indexOf(getPlayerSquad(p));
+      p.squad = keys[(idx + 1) % keys.length];
+      saveState();
+      render();
+    }
+
+    function autoBalanceSquads() {
+      const keys = getSquadKeys();
+      const active = shuffleArray(state.players.filter(p => p.active && !p.reserve));
+      const inactive = state.players.filter(p => !p.active);
+      active.forEach((p, idx) => {
+        p.squad = keys[idx % keys.length];
+      });
+      inactive.forEach((p, idx) => {
+        p.squad = keys[idx % keys.length];
+      });
+      saveState();
+      render();
+      showToast(`Balanced players across ${keys.length} Squads!`);
     }
 
     function isTeamFormat() {
@@ -1493,7 +1633,7 @@
      * 3) Balancing games played (lowest played count & highest satOut first).
      */
     function selectPlayersAndPairs(courtsToUse) {
-      const activePlayers = state.players.filter(p => p.active);
+      const activePlayers = state.players.filter(p => p.active && !p.reserve);
       const activeIds = new Set(activePlayers.map(p => p.id));
 
       // Active fixed pairs (both members must be active)
@@ -1799,7 +1939,7 @@
     }
 
     function getArrangedRoundCount() {
-      const activePlayers = state.players.filter(p => p.active);
+      const activePlayers = state.players.filter(p => p.active && !p.reserve);
       const n = activePlayers.length;
       if (n < 4) return 0;
       const c = Math.max(1, Math.min(state.courts, Math.floor(n / 4)));
@@ -1820,7 +1960,7 @@
     }
 
     function generateArrangedRounds(replaceAll = true) {
-      const activePlayers = state.players.filter(p => p.active);
+      const activePlayers = state.players.filter(p => p.active && !p.reserve);
       if (activePlayers.length < 4) {
         if (replaceAll) state.rounds = [];
         recalculateStats();
@@ -1845,7 +1985,7 @@
     }
 
     function generateRound(replaceCurrent = false, silent = false) {
-      const activePlayers = state.players.filter(p => p.active);
+      const activePlayers = state.players.filter(p => p.active && !p.reserve);
       if (activePlayers.length < 4) {
         if (replaceCurrent && state.rounds.length > 0) {
           state.rounds.pop();
@@ -1953,6 +2093,158 @@
             });
           }
         }
+      } else if (state.format === 'squad_battle') {
+        const keys = getSquadKeys();
+        const maxCourtsPossible = Math.floor(activePlayers.length / 4);
+        const courtsToUse = Math.min(state.courts, maxCourtsPossible);
+
+        // Build candidate pairs inside each Squad (respecting Fixed Pairs, Whitelist/Blacklist, and least-played)
+        const squadPools = {};
+        keys.forEach(k => { squadPools[k] = []; });
+        activePlayers.forEach(p => {
+          const sq = getPlayerSquad(p);
+          if (!squadPools[sq]) squadPools[sq] = [];
+          squadPools[sq].push(p);
+        });
+
+        const allSquadPairs = [];
+        const oddQueueIds = [];
+
+        keys.forEach(sq => {
+          const members = squadPools[sq] || [];
+          if (members.length < 2) {
+            members.forEach(m => oddQueueIds.push(m.id));
+            return;
+          }
+          const memberIds = new Set(members.map(m => m.id));
+          const sqFixed = state.fixedPairs
+            .filter(fp => memberIds.has(fp[0]) && memberIds.has(fp[1]))
+            .map(fp => {
+              const p1 = getPlayerById(fp[0]);
+              const p2 = getPlayerById(fp[1]);
+              return {
+                squad: sq,
+                ids: [fp[0], fp[1]],
+                played: ((p1?.played || 0) + (p2?.played || 0)) / 2,
+                satOut: ((p1?.satOut || 0) + (p2?.satOut || 0)) / 2
+              };
+            });
+          const sqFixedIds = new Set(sqFixed.flatMap(fp => fp.ids));
+          let sqRot = shuffleArray(members.filter(m => !sqFixedIds.has(m.id)));
+
+          if (state.prioritizeLeastMatch) {
+            sqRot.sort((a, b) => {
+              if (a.played !== b.played) return a.played - b.played;
+              return b.satOut - a.satOut;
+            });
+          }
+
+          sqFixed.forEach(fp => allSquadPairs.push(fp));
+
+          // Pair rotating members within Squad sq while minimizing repeat partners & respecting Whitelist/Blacklist
+          const used = new Set();
+          for (let i = 0; i < sqRot.length; i++) {
+            const p1 = sqRot[i];
+            if (used.has(p1.id)) continue;
+            const avail = sqRot.slice(i + 1).filter(p2 => !used.has(p2.id) && isPairAllowed(p1.id, p2.id));
+            if (avail.length === 0) {
+              oddQueueIds.push(p1.id);
+              continue;
+            }
+            avail.sort((a, b) => {
+              if (state.prioritizeLeastMatch && a.played !== b.played) return a.played - b.played;
+              const repA = state.partnerHistory[pairKey(p1.id, a.id)] || 0;
+              const repB = state.partnerHistory[pairKey(p1.id, b.id)] || 0;
+              if (repA !== repB) return repA - repB;
+              return b.satOut - a.satOut;
+            });
+            const p2 = avail[0];
+            used.add(p1.id);
+            used.add(p2.id);
+            allSquadPairs.push({
+              squad: sq,
+              ids: [p1.id, p2.id],
+              played: (p1.played + p2.played) / 2,
+              satOut: (p1.satOut + p2.satOut) / 2
+            });
+          }
+        });
+
+        const squadsWithPairs = new Set(allSquadPairs.map(p => p.squad));
+        if (squadsWithPairs.size < 2) {
+          recalculateStats();
+          saveState();
+          render();
+          showToast('Assign at least 2 players to 2 different Squads in the Players tab (or tap ⚡ Auto-Balance).');
+          return;
+        }
+
+        // Order pairs by least played, then highest satOut
+        let orderedPairs = shuffleArray(allSquadPairs);
+        if (state.prioritizeLeastMatch) {
+          orderedPairs.sort((a, b) => {
+            if (a.played !== b.played) return a.played - b.played;
+            return b.satOut - a.satOut;
+          });
+        }
+
+        // Greedily match pairs from DIFFERENT squads up to courtsToUse
+        const matchedPairIndices = new Set();
+        for (let c = 0; c < courtsToUse; c++) {
+          let idxA = -1;
+          for (let i = 0; i < orderedPairs.length; i++) {
+            if (!matchedPairIndices.has(i)) {
+              const hasOpp = orderedPairs.some((p, j) => j !== i && !matchedPairIndices.has(j) && p.squad !== orderedPairs[i].squad);
+              if (hasOpp) {
+                idxA = i;
+                break;
+              }
+            }
+          }
+          if (idxA === -1) break;
+          const pA = orderedPairs[idxA];
+          const oppCandidates = [];
+          for (let j = 0; j < orderedPairs.length; j++) {
+            if (j !== idxA && !matchedPairIndices.has(j) && orderedPairs[j].squad !== pA.squad) {
+              oppCandidates.push({ idx: j, pair: orderedPairs[j] });
+            }
+          }
+          if (oppCandidates.length === 0) break;
+
+          oppCandidates.sort((a, b) => {
+            if (state.prioritizeLeastMatch && a.pair.played !== b.pair.played) return a.pair.played - b.pair.played;
+            const oppRepA = pA.ids.reduce((acc, id1) => acc + a.pair.ids.reduce((s, id2) => s + (state.opponentHistory[pairKey(id1, id2)] || 0), 0), 0);
+            const oppRepB = pA.ids.reduce((acc, id1) => acc + b.pair.ids.reduce((s, id2) => s + (state.opponentHistory[pairKey(id1, id2)] || 0), 0), 0);
+            if (oppRepA !== oppRepB) return oppRepA - oppRepB;
+            return b.pair.satOut - a.pair.satOut;
+          });
+
+          const chosenB = oppCandidates[0];
+          matchedPairIndices.add(idxA);
+          matchedPairIndices.add(chosenB.idx);
+          matches.push({
+            court: c + 1,
+            teamA: pA.ids,
+            teamB: chosenB.pair.ids,
+            scoreA: null,
+            scoreB: null,
+            startedAt: null,
+            durationSec: null
+          });
+        }
+
+        if (matches.length === 0) {
+          recalculateStats();
+          saveState();
+          render();
+          showToast('Could not form cross-squad matchups. Check Squad assignments in Players tab.');
+          return;
+        }
+
+        const sittingPairIds = orderedPairs
+          .filter((_, idx) => !matchedPairIndices.has(idx))
+          .flatMap(p => p.ids);
+        queueIds = [...sittingPairIds, ...oddQueueIds];
       } else if (state.format === 'king_of_hill' && state.rounds.length > 0) {
         const prevRound = state.rounds[state.rounds.length - 1];
         const activeIds = new Set(activePlayers.map(p => p.id));
@@ -2129,6 +2421,15 @@
         }
       }
 
+      const playingIdsInRound = new Set(matches.flatMap(m => [...m.teamA, ...m.teamB]));
+      const qSet = new Set(queueIds);
+      state.players.filter(p => p.reserve).forEach(p => {
+        if (!playingIdsInRound.has(p.id) && !qSet.has(p.id)) {
+          queueIds.push(p.id);
+          qSet.add(p.id);
+        }
+      });
+
       const roundNumber = state.rounds.length + 1;
       state.rounds.push({
         roundNumber,
@@ -2156,8 +2457,10 @@
       state.players.push({
         id: uid(),
         name: clean,
+        squad: getSquadKeys()[state.players.length % Math.max(2, state.squadCount || 2)],
         gender: DEFAULT_FEMALE_NAMES.has(clean) ? 'F' : 'M',
         active: true,
+        reserve: false,
         played: 0,
         satOut: 0,
         points: 0,
@@ -2182,6 +2485,60 @@
       p.gender = p.gender === 'F' ? 'M' : 'F';
       saveState();
       render();
+    }
+
+    function syncReservePlayersToOpenRounds() {
+      const reserveIds = state.players.filter(p => p.reserve).map(p => p.id);
+      if (reserveIds.length === 0) return;
+      state.rounds.forEach(r => {
+        const hasOpenMatch = r.matches.some(m => m.scoreA === null && m.scoreB === null);
+        if (!hasOpenMatch) return;
+        const playingSet = new Set(r.matches.flatMap(m => [...m.teamA, ...m.teamB]));
+        const qSet = new Set(r.queue || []);
+        reserveIds.forEach(id => {
+          if (!playingSet.has(id) && !qSet.has(id)) {
+            r.queue.push(id);
+            qSet.add(id);
+          }
+        });
+      });
+    }
+
+    function togglePlayerReserve(id) {
+      const p = getPlayerById(id);
+      if (!p) return;
+      p.reserve = !p.reserve;
+      p.active = !p.reserve;
+      if (p.reserve) syncReservePlayersToOpenRounds();
+      saveState();
+      render();
+      showToast(p.reserve ? `${p.name} moved to Reserve Player List.` : `${p.name} moved to Active Players.`);
+    }
+
+    function addReservePlayer(name) {
+      const clean = name.trim();
+      if (!clean) return false;
+      const exists = state.players.some(p => p.name.toLowerCase() === clean.toLowerCase());
+      if (exists) {
+        showToast(`"${clean}" is already in the list.`);
+        return false;
+      }
+      state.players.push({
+        id: uid(),
+        name: clean,
+        squad: getSquadKeys()[state.players.length % Math.max(2, state.squadCount || 2)],
+        gender: DEFAULT_FEMALE_NAMES.has(clean) ? 'F' : 'M',
+        active: false,
+        reserve: true,
+        played: 0,
+        satOut: 0,
+        points: 0,
+        wins: 0
+      });
+      syncReservePlayersToOpenRounds();
+      saveState();
+      render();
+      return true;
     }
 
     function removePlayer(id) {
@@ -2554,7 +2911,7 @@
 
       countBadge.textContent = `${pairs.length} ${teamMode ? (pairs.length === 1 ? 'team' : 'teams') : (pairs.length === 1 ? 'pair' : 'pairs')}`;
 
-      const freePlayers = state.players.filter(p => !isPlayerInFixedPair(p.id));
+      const freePlayers = state.players.filter(p => !p.reserve && !isPlayerInFixedPair(p.id));
       const s1 = document.getElementById('select-fixed-1');
       const s2 = document.getElementById('select-fixed-2');
       const opts = '<option value="">Select player...</option>' +
@@ -2600,7 +2957,7 @@
       }
 
       const prevPlayer = sPlayer.value;
-      const freePlayers = state.players.filter(p => !isPlayerInFixedPair(p.id));
+      const freePlayers = state.players.filter(p => !p.reserve && !isPlayerInFixedPair(p.id));
       sPlayer.innerHTML = '<option value="">Player A...</option>' +
         freePlayers.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
       if (prevPlayer && freePlayers.some(p => p.id === prevPlayer)) {
@@ -2662,7 +3019,7 @@
       }
 
       const prevPlayer = sPlayer.value;
-      const freePlayers = state.players.filter(p => !isPlayerInFixedPair(p.id));
+      const freePlayers = state.players.filter(p => !p.reserve && !isPlayerInFixedPair(p.id));
       sPlayer.innerHTML = '<option value="">Player A...</option>' +
         freePlayers.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
       if (prevPlayer && freePlayers.some(p => p.id === prevPlayer)) {
@@ -2756,10 +3113,45 @@
       renderTotalPlaytime('players-playtime-container');
       const list = document.getElementById('players-list');
       const summary = document.getElementById('player-count-summary');
-      const activeCount = state.players.filter(p => p.active).length;
+      const activeCount = state.players.filter(p => p.active && !p.reserve).length;
       const fixedCount = getActivePairsList().length;
       const rotatingCount = Math.max(0, activeCount - fixedCount * 2);
-      summary.textContent = isTeamFormat() ? `${activeCount} active (${fixedCount} teams, ${rotatingCount} unpaired)` : `${activeCount} active (${fixedCount} fixed pairs, ${rotatingCount} rotating)`;
+      const reservePlayers = state.players.filter(p => p.reserve);
+      const resSuffix = reservePlayers.length > 0 ? ` · ${reservePlayers.length} reserve` : '';
+      summary.textContent = (isTeamFormat() ? `${activeCount} active (${fixedCount} teams, ${rotatingCount} unpaired)` : `${activeCount} active (${fixedCount} fixed pairs, ${rotatingCount} rotating)`) + resSuffix;
+
+      const squadSection = document.getElementById('squad-battle-section');
+      const isSquadMode = state.format === 'squad_battle';
+      if (squadSection) {
+        squadSection.classList.toggle('hidden', !isSquadMode);
+        if (isSquadMode) {
+          const sqKeys = getSquadKeys();
+          document.querySelectorAll('.squad-count-btn').forEach(btn => {
+            const active = Number(btn.dataset.squadCount) === sqKeys.length;
+            btn.className = active
+              ? 'squad-count-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white transition'
+              : 'squad-count-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
+          });
+          const namesGrid = document.getElementById('squad-names-grid');
+          if (namesGrid) {
+            namesGrid.innerHTML = sqKeys.map(k => `
+              <label class="block space-y-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-900">Squad ${k}</span>
+                <input type="text" data-squad-name="${k}" maxlength="18" value="${escapeHtml(getSquadDisplayName(k))}" class="squad-name-input w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-emerald-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </label>
+            `).join('');
+          }
+          const linksEl = document.getElementById('squad-captain-links');
+          if (linksEl) {
+            linksEl.innerHTML = sqKeys.map(k => `
+              <button type="button" data-share-squad="${k}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition ${getSquadBadgeClass(k)}">
+                <span>📋</span>
+                <span>${escapeHtml(getSquadDisplayName(k))} Link</span>
+              </button>
+            `).join('');
+          }
+        }
+      }
 
       if (state.players.length === 0) {
         list.innerHTML = `
@@ -2770,7 +3162,8 @@
         return;
       }
 
-      list.innerHTML = state.players.map((p, idx) => {
+      const mainPlayers = state.players.filter(p => !p.reserve);
+      list.innerHTML = mainPlayers.length === 0 ? '<div class="text-center py-4 text-xs text-slate-400">No active players yet.</div>' : mainPlayers.map((p, idx) => {
         const isFixed = isPlayerInFixedPair(p.id);
         const isFemale = p.gender === 'F';
         const rowShade = p.active
@@ -2791,9 +3184,11 @@
               ${isFixed ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">FIXED</span>' : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
+              ${state.format === 'squad_battle' ? `<button type="button" data-action="squad" data-id="${p.id}" title="Tap to switch Squad" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${getSquadBadgeClass(getPlayerSquad(p))}">${escapeHtml(getSquadDisplayName(getPlayerSquad(p)))}</button>` : ''}
               <button type="button" data-action="gender" data-id="${p.id}" title="${isFemale ? 'Female (tap to switch)' : 'Male (tap to switch)'}" aria-label="Toggle gender" class="w-7 h-7 rounded-lg border flex items-center justify-center transition ${genderBtnClass}">
                 ${genderIcon}
               </button>
+              <button type="button" data-action="reserve" data-id="${p.id}" title="Move to Reserve Player List" class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-amber-800 transition">Reserve</button>
               <button type="button" data-action="toggle" data-id="${p.id}" class="text-[11px] font-semibold px-2 py-1 rounded-lg transition ${p.active ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
                 ${p.active ? 'Active' : 'Inactive'}
               </button>
@@ -2807,6 +3202,40 @@
           </div>
         `;
       }).join('');
+
+      const resList = document.getElementById('reserve-players-list');
+      const resBadge = document.getElementById('reserve-player-count');
+      if (resBadge) {
+        resBadge.textContent = `${reservePlayers.length} reserve`;
+      }
+      if (resList) {
+        if (reservePlayers.length === 0) {
+          resList.innerHTML = '<span class="text-[11px] text-slate-400">No reserve players. Tap <strong>Reserve</strong> on any player above or add one here.</span>';
+        } else {
+          resList.innerHTML = reservePlayers.map((p, idx) => {
+            const isFemale = p.gender === 'F';
+            const genderBtnClass = isFemale
+              ? 'bg-pink-100 text-pink-700 hover:bg-pink-200 border-pink-200'
+              : 'bg-sky-100 text-sky-700 hover:bg-sky-200 border-sky-200';
+            const genderLabel = isFemale ? 'F' : 'M';
+            return `
+              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs font-bold text-slate-400 w-5 text-right shrink-0">${idx + 1}.</span>
+                  <span class="text-sm font-semibold text-slate-700 truncate">${escapeHtml(p.name)}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">RESERVE</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${state.format === 'squad_battle' ? `<button type="button" data-action="squad" data-id="${p.id}" title="Tap to switch Squad" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${getSquadBadgeClass(getPlayerSquad(p))}">${escapeHtml(getSquadDisplayName(getPlayerSquad(p)))}</button>` : ''}
+                  <button type="button" data-action="gender" data-id="${p.id}" class="w-7 h-7 rounded-lg border text-xs font-bold transition ${genderBtnClass}">${genderLabel}</button>
+                  <button type="button" data-action="reserve" data-id="${p.id}" title="Move to Active Players" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">↑ Active</button>
+                  <button type="button" data-action="remove" data-id="${p.id}" title="Remove player" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">×</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
     }
 
     function renderSettings() {
@@ -2911,7 +3340,7 @@
       } else if (state.format === 'king_of_hill') {
         modeDesc.textContent = 'King of the Hill: Winners move up one court (Court 1 winner stays King!); losers move down a court or rotate to the bench.';
       } else {
-        modeDesc.textContent = 'Full Random: Pure random shuffle of courts and waiting queue while keeping any Fixed Pairs locked together.';
+        modeDesc.textContent = 'Squad Battle: Assign players to 2–4 Squads in the Players tab. Pairs from the same Squad compete against other Squads while keeping play counts balanced.';
       }
 
       const formatLabel = getFormatLabel(state.format);
@@ -3196,7 +3625,9 @@
                     ${round.queue.length === 0
                       ? '<span class="text-[11px] text-slate-400">None</span>'
                       : round.queue.map((qId, qIdx) => {
-                          const qName = escapeHtml(getPlayerById(qId)?.name || '?');
+                          const qPlayer = getPlayerById(qId);
+                          const qName = escapeHtml(qPlayer?.name || '?');
+                          const isQReserve = Boolean(qPlayer?.reserve);
                           const isQSel = selectedSwitch &&
                             selectedSwitch.roundNum === round.roundNumber &&
                             selectedSwitch.location === 'queue' &&
@@ -3215,7 +3646,7 @@
                               class="player-switch-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-semibold transition cursor-pointer ${qCls}"
                             >
                               <span class="w-4 h-4 rounded-full bg-amber-200 text-amber-900 text-[10px] font-bold flex items-center justify-center">${qIdx + 1}</span>
-                              <span>${qName}</span>
+                              <span>${qName}</span>${isQReserve ? '<span class="text-[9px] font-bold px-1 py-0.2 rounded bg-slate-200 text-slate-700">RES</span>' : ''}
                             </button>
                           `;
                         }).join('')}
@@ -3450,6 +3881,79 @@
         : 'Sorted by Total Points, then Wins';
       document.getElementById('finished-banner').classList.toggle('hidden', !state.matchFinished);
 
+      const squadCard = document.getElementById('squad-standings-card');
+      const squadContainer = document.getElementById('squad-standings-container');
+      if (squadCard && squadContainer) {
+        const showSquads = state.format === 'squad_battle';
+        squadCard.classList.toggle('hidden', !showSquads);
+        if (showSquads) {
+          const sqKeys = getSquadKeys();
+          const sqMap = {};
+          sqKeys.forEach(k => {
+            sqMap[k] = { key: k, name: getSquadDisplayName(k), played: 0, wins: 0, ties: 0, losses: 0, points: 0 };
+          });
+          state.rounds.forEach(r => {
+            r.matches.forEach(m => {
+              if (m.scoreA === null || m.scoreB === null) return;
+              const sqA = getPlayerSquad(m.teamA[0]);
+              const sqB = getPlayerSquad(m.teamB[0]);
+              if (sqMap[sqA]) {
+                sqMap[sqA].played += 1;
+                sqMap[sqA].points += m.scoreA;
+                if (m.scoreA > m.scoreB) sqMap[sqA].wins += 1;
+                else if (m.scoreA < m.scoreB) sqMap[sqA].losses += 1;
+                else sqMap[sqA].ties += 1;
+              }
+              if (sqMap[sqB]) {
+                sqMap[sqB].played += 1;
+                sqMap[sqB].points += m.scoreB;
+                if (m.scoreB > m.scoreA) sqMap[sqB].wins += 1;
+                else if (m.scoreB < m.scoreA) sqMap[sqB].losses += 1;
+                else sqMap[sqB].ties += 1;
+              }
+            });
+          });
+          const sortedSquads = Object.values(sqMap).sort((a, b) => {
+            if (state.standingsSort === 'wtl') {
+              if (b.wins !== a.wins) return b.wins - a.wins;
+              if (b.ties !== a.ties) return b.ties - a.ties;
+              if (a.losses !== b.losses) return a.losses - b.losses;
+              return b.points - a.points;
+            }
+            if (b.points !== a.points) return b.points - a.points;
+            return b.wins - a.wins;
+          });
+          squadContainer.innerHTML = `
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2 pr-3 font-semibold">#</th>
+                  <th class="py-2 pr-3 font-semibold">Squad</th>
+                  <th class="py-2 px-2 font-semibold text-center">Matches</th>
+                  <th class="py-2 px-2 font-semibold text-center"><span class="text-emerald-600 font-bold">W</span>-<span class="text-amber-500 font-bold">T</span>-<span class="text-rose-600 font-bold">L</span></th>
+                  <th class="py-2 pl-2 font-semibold text-right">Points</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${sortedSquads.map((sq, idx) => `
+                  <tr class="${idx === 0 && sq.played > 0 ? 'bg-emerald-50/60' : ''}">
+                    <td class="py-2 pr-3 font-bold text-slate-500">${idx === 0 && sq.played > 0 ? '🏆' : idx + 1}</td>
+                    <td class="py-2 pr-3 font-bold text-slate-900">
+                      <span class="inline-block px-2 py-0.5 rounded-md border text-xs ${getSquadBadgeClass(sq.key)}">${escapeHtml(sq.name)}</span>
+                    </td>
+                    <td class="py-2 px-2 text-center font-bold text-slate-700">${sq.played}</td>
+                    <td class="py-2 px-2 text-center font-bold whitespace-nowrap">
+                      <span class="text-emerald-600">${sq.wins}</span><span class="text-slate-300 mx-0.5">-</span><span class="text-amber-500">${sq.ties}</span><span class="text-slate-300 mx-0.5">-</span><span class="text-rose-600">${sq.losses}</span>
+                    </td>
+                    <td class="py-2 pl-2 text-right font-extrabold text-slate-900">${sq.points}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      }
+
       const statsContainer = document.getElementById('stats-table-container');
       const getTotalPts = p => Math.round(((p.points || 0) + (p.bonusPoints || 0)) * 10) / 10;
 
@@ -3675,8 +4179,29 @@
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const id = btn.dataset.id;
+      if (btn.dataset.action === 'squad') cyclePlayerSquad(id);
       if (btn.dataset.action === 'gender') togglePlayerGender(id);
+      if (btn.dataset.action === 'reserve') togglePlayerReserve(id);
       if (btn.dataset.action === 'toggle') togglePlayerActive(id);
+      if (btn.dataset.action === 'remove') openRemoveModal({ type: 'single', id });
+    });
+
+    document.getElementById('form-add-reserve').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('input-reserve-name');
+      if (addReservePlayer(input.value)) {
+        input.value = '';
+        input.focus();
+      }
+    });
+
+    document.getElementById('reserve-players-list').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'squad') cyclePlayerSquad(id);
+      if (btn.dataset.action === 'gender') togglePlayerGender(id);
+      if (btn.dataset.action === 'reserve') togglePlayerReserve(id);
       if (btn.dataset.action === 'remove') openRemoveModal({ type: 'single', id });
     });
 
@@ -3817,6 +4342,143 @@
     });
 
     document.getElementById('btn-auto-pair-teams').addEventListener('click', autoPairRemainingTeams);
+
+    const squadImportedAt = {};
+
+    async function shareCaptainLink(sqKey) {
+      const sid = ensureSessionId();
+      await syncToFirebaseNow();
+      const url = `${LIVE_APP_URL}squad.html?s=${encodeURIComponent(sid)}&sq=${encodeURIComponent(sqKey)}`;
+      const sqName = getSquadDisplayName(sqKey);
+      const title = (state.sessionMeta && state.sessionMeta.title) ? state.sessionMeta.title : 'Squad Battle';
+      const loc = (state.sessionMeta && state.sessionMeta.location) ? `\n📍 ${state.sessionMeta.location}` : '';
+      const dt = [formatDateDDMMYYYY(state.sessionMeta?.date), state.sessionMeta?.time].filter(Boolean).join(' · ');
+      const dtLine = dt ? `\n📅 ${dt}` : '';
+      const msg = `🛡️ *${sqName} — Captain Form*\n🎾 *${title}*${loc}${dtLine}\n\nIsi daftar pemain ${sqName} di sini:\n${url}`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `${sqName} Captain Form`, text: msg });
+          return;
+        } catch (e) {}
+      }
+      copyTextToClipboard(msg, `Copied ${sqName} Captain link!`);
+    }
+
+    async function syncCaptainSubmissions(silent = false) {
+      if (isSharedView || !state.sessionId) return;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/sessions/${encodeURIComponent(state.sessionId)}/squads.json`, { cache: 'no-store' });
+        if (!res.ok) {
+          if (!silent) showToast('Could not reach Firebase right now.');
+          return;
+        }
+        const squadsData = await res.json();
+        if (!squadsData) {
+          if (!silent) showToast('No captain submissions yet.');
+          return;
+        }
+        let importedCount = 0;
+        const keys = ['A', 'B', 'C', 'D'];
+        keys.forEach(sq => {
+          const sub = squadsData[sq];
+          if (!sub || !Array.isArray(sub.players) || !sub.updatedAt) return;
+          if (squadImportedAt[sq] && sub.updatedAt <= squadImportedAt[sq]) return;
+
+          sub.players.forEach(sp => {
+            const clean = String(sp.name || '').trim().slice(0, 28);
+            if (!clean) return;
+            const g = sp.gender === 'F' ? 'F' : 'M';
+            const isRes = Boolean(sp.reserve);
+            let existing = state.players.find(p => p.name.toLowerCase() === clean.toLowerCase());
+            if (existing) {
+              existing.squad = sq;
+              existing.gender = g;
+              existing.reserve = isRes;
+              if (isRes) existing.active = false;
+            } else {
+              state.players.push({
+                id: uid(),
+                name: clean,
+                squad: sq,
+                gender: g,
+                active: !isRes,
+                reserve: isRes,
+                played: 0,
+                satOut: 0,
+                points: 0,
+                wins: 0
+              });
+              importedCount++;
+            }
+          });
+
+          if (Array.isArray(sub.pairs)) {
+            sub.pairs.forEach(pr => {
+              if (!Array.isArray(pr) || pr.length !== 2) return;
+              const p1 = state.players.find(p => p.name.toLowerCase() === String(pr[0]).trim().toLowerCase());
+              const p2 = state.players.find(p => p.name.toLowerCase() === String(pr[1]).trim().toLowerCase());
+              if (p1 && p2 && p1.id !== p2.id && !isPlayerInFixedPair(p1.id) && !isPlayerInFixedPair(p2.id)) {
+                state.fixedPairs.push([p1.id, p2.id]);
+              }
+            });
+          }
+          squadImportedAt[sq] = sub.updatedAt;
+        });
+
+        if (importedCount > 0) {
+          syncReservePlayersToOpenRounds();
+          saveState();
+          render();
+          showToast(`Synced ${importedCount} player(s) from Captain Form!`);
+        } else if (!silent) {
+          saveState();
+          render();
+          showToast('Captain forms are up to date!');
+        }
+      } catch (e) {
+        if (!silent) showToast('Sync failed. Check internet connection.');
+      }
+    }
+
+    setInterval(() => {
+      if (state.format === 'squad_battle' && state.activeTab === 'players') {
+        syncCaptainSubmissions(true);
+      }
+    }, 12000);
+
+    document.getElementById('btn-sync-captain-forms').addEventListener('click', () => syncCaptainSubmissions(false));
+
+    document.getElementById('squad-captain-links').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-share-squad]');
+      if (!btn) return;
+      shareCaptainLink(btn.dataset.shareSquad);
+    });
+
+    document.getElementById('btn-auto-balance-squads').addEventListener('click', autoBalanceSquads);
+
+    document.getElementById('squad-count-selector').addEventListener('click', e => {
+      const btn = e.target.closest('.squad-count-btn');
+      if (!btn) return;
+      state.squadCount = Number(btn.dataset.squadCount);
+      saveState();
+      render();
+    });
+
+    document.getElementById('squad-names-grid').addEventListener('input', e => {
+      const inp = e.target.closest('.squad-name-input');
+      if (!inp) return;
+      const key = inp.dataset.squadName;
+      if (!state.squadNames) state.squadNames = { A: 'Squad A', B: 'Squad B', C: 'Squad C', D: 'Squad D' };
+      state.squadNames[key] = inp.value.trim() || `Squad ${key}`;
+      saveState();
+      const list = document.getElementById('players-list');
+      if (list) {
+        list.querySelectorAll('button[data-action="squad"]').forEach(b => {
+          const p = getPlayerById(b.dataset.id);
+          if (p) b.textContent = getSquadDisplayName(getPlayerSquad(p));
+        });
+      }
+    });
 
     document.getElementById('scoring-mode-selector').addEventListener('click', e => {
       const btn = e.target.closest('.scoring-btn');
@@ -4157,7 +4819,7 @@
       closeUpdateFormatModal();
       recalculateStats();
 
-      const activePlayers = state.players.filter(p => p.active);
+      const activePlayers = state.players.filter(p => p.active && !p.reserve);
       if (activePlayers.length >= 4) {
         if (state.rounds.length === 0) {
           if (isAmericanoEligibleFormat() && state.americanoMode === 'arranged') {
