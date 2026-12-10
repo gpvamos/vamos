@@ -1082,6 +1082,7 @@
       return state.sessionId;
     }
 
+    let isCoHostDevice = false;
     let lastAppliedHostUpdate = 0;
     let isSyncingHostUp = false;
     let isPollingCoHost = false;
@@ -1426,7 +1427,11 @@
         state.hostUpdatedAt = lastAppliedHostUpdate;
         recalculateStats();
         viewedRoundIndex = Math.max(0, state.rounds.length - 1);
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        isCoHostDevice = true;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          sessionStorage.setItem('vamos_cohost_sid', sid);
+        } catch (e) {}
         showToast('Joined as Co-Host! Live sync active.');
         return true;
       } catch (e) {
@@ -2911,6 +2916,8 @@
     }
 
     function startNewGameSession() {
+      isCoHostDevice = false;
+      try { sessionStorage.removeItem('vamos_cohost_sid'); } catch (e) {}
       initDefaultData();
       state.activeTab = 'live';
       selectedSwitch = null;
@@ -4294,7 +4301,11 @@
         } else {
           metaEl.textContent = restParts;
         }
-        document.getElementById('session-bar-token').textContent = `Match ID: ${ensureSessionId()}`;
+        document.getElementById('session-bar-token').textContent = isCoHostDevice ? `Co-Host · Match ID: ${ensureSessionId()}` : `Match ID: ${ensureSessionId()}`;
+        const cohostBtn = document.getElementById('btn-cohost-modal');
+        if (cohostBtn) {
+          cohostBtn.classList.toggle('hidden', isCoHostDevice);
+        }
       } else {
         infoBar.classList.add('hidden');
       }
@@ -5141,6 +5152,7 @@
     }
 
     async function openCoHostModal() {
+      if (isCoHostDevice) return;
       ensureSessionId();
       if (!state.coHostKey) {
         state.coHostKey = genCoHostKey();
@@ -5538,6 +5550,13 @@
         const loadedCoHost = await checkCoHostParam();
         if (!loadedCoHost) {
           loadState();
+          try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const storedCohostSid = sessionStorage.getItem('vamos_cohost_sid');
+            if (urlParams.has('cohost') || (storedCohostSid && storedCohostSid === state.sessionId)) {
+              isCoHostDevice = true;
+            }
+          } catch (e) {}
         }
         syncUrlSessionParam();
       }
