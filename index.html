@@ -3153,17 +3153,12 @@
         }
       }
 
-      if (state.players.length === 0) {
-        list.innerHTML = `
-          <div class="text-center py-6 text-xs text-slate-400">
-            No players yet. Add a player above or click <strong>+ Bulk Add</strong>.
-          </div>
-        `;
-        return;
+      const resSection = document.getElementById('reserve-players-section');
+      if (resSection) {
+        resSection.classList.toggle('hidden', isSquadMode);
       }
 
-      const mainPlayers = state.players.filter(p => !p.reserve);
-      list.innerHTML = mainPlayers.length === 0 ? '<div class="text-center py-4 text-xs text-slate-400">No active players yet.</div>' : mainPlayers.map((p, idx) => {
+      const renderMainPlayerRow = (p, idx) => {
         const isFixed = isPlayerInFixedPair(p.id);
         const isFemale = p.gender === 'F';
         const rowShade = p.active
@@ -3184,7 +3179,7 @@
               ${isFixed ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">FIXED</span>' : ''}
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              ${state.format === 'squad_battle' ? `<button type="button" data-action="squad" data-id="${p.id}" title="Tap to switch Squad" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${getSquadBadgeClass(getPlayerSquad(p))}">${escapeHtml(getSquadDisplayName(getPlayerSquad(p)))}</button>` : ''}
+              ${isSquadMode ? `<button type="button" data-action="squad" data-id="${p.id}" title="Tap to switch Squad" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${getSquadBadgeClass(getPlayerSquad(p))}">${escapeHtml(getSquadDisplayName(getPlayerSquad(p)))}</button>` : ''}
               <button type="button" data-action="gender" data-id="${p.id}" title="${isFemale ? 'Female (tap to switch)' : 'Male (tap to switch)'}" aria-label="Toggle gender" class="w-7 h-7 rounded-lg border flex items-center justify-center transition ${genderBtnClass}">
                 ${genderIcon}
               </button>
@@ -3201,7 +3196,96 @@
             </div>
           </div>
         `;
-      }).join('');
+      };
+
+      const renderReservePlayerRow = (p, idx) => {
+        const isFemale = p.gender === 'F';
+        const genderBtnClass = isFemale
+          ? 'bg-pink-100 text-pink-700 hover:bg-pink-200 border-pink-200'
+          : 'bg-sky-100 text-sky-700 hover:bg-sky-200 border-sky-200';
+        const genderLabel = isFemale ? 'F' : 'M';
+        return `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xs font-bold text-slate-400 w-5 text-right shrink-0">${idx + 1}.</span>
+              <span class="text-sm font-semibold text-slate-700 truncate">${escapeHtml(p.name)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${isSquadMode ? `<button type="button" data-action="squad" data-id="${p.id}" title="Tap to switch Squad" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${getSquadBadgeClass(getPlayerSquad(p))}">${escapeHtml(getSquadDisplayName(getPlayerSquad(p)))}</button>` : ''}
+              <button type="button" data-action="gender" data-id="${p.id}" class="w-7 h-7 rounded-lg border text-xs font-bold transition ${genderBtnClass}">${genderLabel}</button>
+              <button type="button" data-action="reserve" data-id="${p.id}" title="Move to Active Players" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">↑ Active</button>
+              <button type="button" data-action="remove" data-id="${p.id}" title="Remove player" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">×</button>
+            </div>
+          </div>
+        `;
+      };
+
+      if (state.players.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-6 text-xs text-slate-400">
+            No players yet. Add a player above or click <strong>+ Bulk Add</strong>.
+          </div>
+        `;
+        const resListEmpty = document.getElementById('reserve-players-list');
+        const resBadgeEmpty = document.getElementById('reserve-player-count');
+        if (resBadgeEmpty) resBadgeEmpty.textContent = '0 reserve';
+        if (resListEmpty) resListEmpty.innerHTML = '<span class="text-[11px] text-slate-400">No reserve players. Tap <strong>Reserve</strong> on any player above or add one here.</span>';
+        return;
+      }
+
+      if (isSquadMode) {
+        const sqKeys = getSquadKeys();
+        const sqCardStyles = {
+          A: 'border-emerald-200 bg-emerald-50/40',
+          B: 'border-sky-200 bg-sky-50/40',
+          C: 'border-amber-200 bg-amber-50/40',
+          D: 'border-rose-200 bg-rose-50/40'
+        };
+        list.innerHTML = `<div class="space-y-3">` + sqKeys.map(sqKey => {
+          const sqPlayers = state.players.filter(p => getPlayerSquad(p) === sqKey);
+          const sqMain = sqPlayers.filter(p => !p.reserve);
+          const sqReserve = sqPlayers.filter(p => p.reserve);
+          const sqActiveOnly = sqMain.filter(p => p.active).length;
+          return `
+            <div class="rounded-2xl border p-3 sm:p-3.5 space-y-3 ${sqCardStyles[sqKey] || sqCardStyles.A}">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-xs font-extrabold ${getSquadBadgeClass(sqKey)}">🛡️ ${escapeHtml(getSquadDisplayName(sqKey))}</span>
+                </div>
+                <span class="text-[11px] font-semibold text-slate-600">${sqActiveOnly} active · ${sqReserve.length} reserve</span>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div class="bg-white/90 rounded-xl border border-slate-200/80 p-2.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-800">Active Players List</span>
+                    <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${sqMain.length}</span>
+                  </div>
+                  <div class="space-y-1.5">
+                    ${sqMain.length === 0
+                      ? '<div class="text-center py-3 text-[11px] text-slate-400">No active players in this squad.</div>'
+                      : sqMain.map((p, idx) => renderMainPlayerRow(p, idx)).join('')}
+                  </div>
+                </div>
+                <div class="bg-white/90 rounded-xl border border-slate-200/80 p-2.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-800">🪑 Reserve Players List</span>
+                    <span class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">${sqReserve.length}</span>
+                  </div>
+                  <div class="space-y-1.5">
+                    ${sqReserve.length === 0
+                      ? '<div class="text-center py-3 text-[11px] text-slate-400">No reserve players. Tap <strong>Reserve</strong> on a player to move here.</div>'
+                      : sqReserve.map((p, idx) => renderReservePlayerRow(p, idx)).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') + `</div>`;
+        return;
+      }
+
+      const mainPlayers = state.players.filter(p => !p.reserve);
+      list.innerHTML = mainPlayers.length === 0 ? '<div class="text-center py-4 text-xs text-slate-400">No active players yet.</div>' : mainPlayers.map((p, idx) => renderMainPlayerRow(p, idx)).join('');
 
       const resList = document.getElementById('reserve-players-list');
       const resBadge = document.getElementById('reserve-player-count');
@@ -3212,28 +3296,7 @@
         if (reservePlayers.length === 0) {
           resList.innerHTML = '<span class="text-[11px] text-slate-400">No reserve players. Tap <strong>Reserve</strong> on any player above or add one here.</span>';
         } else {
-          resList.innerHTML = reservePlayers.map((p, idx) => {
-            const isFemale = p.gender === 'F';
-            const genderBtnClass = isFemale
-              ? 'bg-pink-100 text-pink-700 hover:bg-pink-200 border-pink-200'
-              : 'bg-sky-100 text-sky-700 hover:bg-sky-200 border-sky-200';
-            const genderLabel = isFemale ? 'F' : 'M';
-            return `
-              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-xs font-bold text-slate-400 w-5 text-right shrink-0">${idx + 1}.</span>
-                  <span class="text-sm font-semibold text-slate-700 truncate">${escapeHtml(p.name)}</span>
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">RESERVE</span>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  ${state.format === 'squad_battle' ? `<button type="button" data-action="squad" data-id="${p.id}" title="Tap to switch Squad" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${getSquadBadgeClass(getPlayerSquad(p))}">${escapeHtml(getSquadDisplayName(getPlayerSquad(p)))}</button>` : ''}
-                  <button type="button" data-action="gender" data-id="${p.id}" class="w-7 h-7 rounded-lg border text-xs font-bold transition ${genderBtnClass}">${genderLabel}</button>
-                  <button type="button" data-action="reserve" data-id="${p.id}" title="Move to Active Players" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition">↑ Active</button>
-                  <button type="button" data-action="remove" data-id="${p.id}" title="Remove player" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition">×</button>
-                </div>
-              </div>
-            `;
-          }).join('');
+          resList.innerHTML = reservePlayers.map((p, idx) => renderReservePlayerRow(p, idx)).join('');
         }
       }
     }
