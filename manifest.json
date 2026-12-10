@@ -1,0 +1,26 @@
+{
+  "id": "/vamos/",
+  "name": "VAMOS! \u2014 Tennis & Padel Match Shuffle",
+  "short_name": "VAMOS!",
+  "description": "Tennis & Padel Match Shuffle, Live Score, Rankings, and Squad Battle manager.",
+  "start_url": "/vamos/",
+  "scope": "/vamos/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
