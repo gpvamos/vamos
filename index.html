@@ -1427,7 +1427,17 @@
         targetPoints: parsed.targetPoints || 4,
         isCustomPoints: Boolean(parsed.isCustomPoints),
         activeTab: preserveView ? prevTab : (['live', 'leaderboard', 'players', 'settings'].includes(parsed.activeTab) ? parsed.activeTab : 'live'),
-        rounds: Array.isArray(parsed.rounds) ? parsed.rounds : [],
+        rounds: Array.isArray(parsed.rounds) ? parsed.rounds.map(r => ({
+          ...r,
+          queue: Array.isArray(r.queue) ? r.queue : [],
+          matches: Array.isArray(r.matches) ? r.matches.map(m => ({
+            ...m,
+            scoreA: m.scoreA !== undefined ? m.scoreA : null,
+            scoreB: m.scoreB !== undefined ? m.scoreB : null,
+            startedAt: m.startedAt !== undefined ? m.startedAt : null,
+            durationSec: m.durationSec !== undefined ? m.durationSec : null
+          })) : []
+        })) : [],
         partnerHistory: parsed.partnerHistory || {},
         pairStats: {},
         partnerWins: {},
@@ -2933,7 +2943,7 @@
           else match.scoreB = clamped;
         }
 
-        if ((match.startedAt || match.isPaused || (match.accumulatedSec || 0) > 0) && match.durationSec === null && match.scoreA !== null && match.scoreB !== null) {
+        if ((match.startedAt || match.isPaused || (match.accumulatedSec || 0) > 0) && match.durationSec == null && match.scoreA !== null && match.scoreB !== null) {
           match.durationSec = Math.max(1, getMatchElapsedSec(match));
           match.isPaused = false;
         }
@@ -3738,10 +3748,10 @@
                   <span class="text-sm font-bold">Court ${m.court}</span>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <span class="court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${m.durationSec !== null ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35' : (m.isPaused ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : (m.startedAt ? 'bg-lime-400/20 text-lime-300 border border-lime-400/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/35'))}" data-timer-round="${round.roundNumber}" data-timer-court="${m.court}">
-                    ${m.durationSec !== null ? '✓ ' + formatDuration(m.durationSec) : (m.isPaused ? '⏸ ' + formatDuration(getMatchElapsedSec(m)) : (m.startedAt ? '⏱ ' + formatDuration(getMatchElapsedSec(m)) : '⏱ --:--'))}
+                  <span class="court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${m.durationSec != null ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35' : (m.isPaused ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30' : (m.startedAt ? 'bg-lime-400/20 text-lime-300 border border-lime-400/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/35'))}" data-timer-round="${round.roundNumber}" data-timer-court="${m.court}">
+                    ${m.durationSec != null ? '✓ ' + formatDuration(m.durationSec) : (m.isPaused ? '⏸ ' + formatDuration(getMatchElapsedSec(m)) : (m.startedAt ? '⏱ ' + formatDuration(getMatchElapsedSec(m)) : '⏱ --:--'))}
                   </span>
-                  ${(m.durationSec === null && !isSharedView) ? `
+                  ${(m.durationSec == null && !isSharedView) ? `
                     <button
                       type="button"
                       data-pause-round="${round.roundNumber}"
@@ -3832,7 +3842,7 @@
                   </div>
                 </div>
 
-                ${(!m.startedAt && !m.isPaused && m.durationSec === null) ? `
+                ${(!m.startedAt && !m.isPaused && m.durationSec == null) ? `
                   <button
                     type="button"
                     data-start-round="${round.roundNumber}"
@@ -4070,7 +4080,7 @@
     function updateSingleTimerBadge(roundNum, courtNum, match) {
       const el = document.querySelector(`.court-timer[data-timer-round="${roundNum}"][data-timer-court="${courtNum}"]`);
       if (!el || !match) return;
-      if (match.durationSec !== null) {
+      if (match.durationSec != null) {
         el.textContent = '✓ ' + formatDuration(match.durationSec);
         el.className = 'court-timer font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
       } else if (match.isPaused) {
@@ -4089,7 +4099,7 @@
       const now = Date.now();
       state.rounds.forEach(round => {
         round.matches.forEach(m => {
-          if (m.startedAt && !m.isPaused && m.durationSec === null) {
+          if (m.startedAt && !m.isPaused && m.durationSec == null) {
             const el = document.querySelector(`.court-timer[data-timer-round="${round.roundNumber}"][data-timer-court="${m.court}"]`);
             if (el) {
               el.textContent = '⏱ ' + formatDuration(getMatchElapsedSec(m, now));
@@ -4971,7 +4981,7 @@
         const courtNum = Number(pauseBtn.dataset.pauseCourt);
         const targetRound = state.rounds.find(r => r.roundNumber === roundNum);
         const match = targetRound && targetRound.matches.find(m => m.court === courtNum);
-        if (!match || match.durationSec !== null) return;
+        if (!match || match.durationSec != null) return;
         if (match.isPaused) {
           match.startedAt = Date.now();
           match.isPaused = false;
@@ -4993,7 +5003,7 @@
       const targetRound = state.rounds.find(r => r.roundNumber === roundNum);
       if (!targetRound) return;
       const match = targetRound.matches.find(m => m.court === courtNum);
-      if (!match || match.startedAt || match.durationSec !== null) return;
+      if (!match || match.startedAt || match.durationSec != null) return;
 
       match.startedAt = Date.now();
       match.isPaused = false;
