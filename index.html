@@ -80,6 +80,7 @@
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">VAMOS!</h1>
           <p class="text-xs text-slate-400 truncate">Tennis &amp; Padel Match Shuffle</p>
+          <p class="text-[11px] text-slate-400/90 leading-tight truncate">created by @yosyoshua</p>
         </div>
       </div>
 
@@ -270,6 +271,14 @@
             <span class="text-[11px] text-slate-500 block">Players with fewer games played get priority in the next round</span>
           </div>
           <input id="chk-prioritize-least" type="checkbox" checked class="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0 cursor-pointer" />
+        </label>
+
+        <label class="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer select-none">
+          <div class="min-w-0">
+            <span class="text-xs sm:text-sm font-bold text-slate-800 block">Auto Start Timer</span>
+            <span class="text-[11px] text-slate-500 block">Automatically starts all court timers as soon as you move to the next round</span>
+          </div>
+          <input id="chk-auto-start-timer" type="checkbox" class="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0 cursor-pointer" />
         </label>
 
         <div class="flex flex-col sm:flex-row gap-2.5">
@@ -1224,6 +1233,7 @@
       matchFinished: false,
       standingsSort: 'wtl', // 'wtl' | 'points'
       prioritizeLeastMatch: true,
+      autoStartTimer: false,
       matchStarted: false,
       longestRally: null,
       sessionId: '',
@@ -1524,6 +1534,7 @@
         matchFinished: decoded.matchFinished,
         standingsSort: decoded.standingsSort,
         prioritizeLeastMatch: true,
+      autoStartTimer: false,
         matchStarted: false,
         longestRally: null
       };
@@ -1580,6 +1591,7 @@
         matchFinished: Boolean(parsed.matchFinished),
         standingsSort: parsed.standingsSort === 'points' ? 'points' : 'wtl',
         prioritizeLeastMatch: parsed.prioritizeLeastMatch !== undefined ? Boolean(parsed.prioritizeLeastMatch) : true,
+        autoStartTimer: Boolean(parsed.autoStartTimer),
         matchStarted: Boolean(parsed.matchStarted),
         longestRally: null,
         sessionId: parsed.sessionId || genSessionId(),
@@ -2865,6 +2877,9 @@
       });
 
       viewedRoundIndex = Math.max(0, state.rounds.length - 1);
+      if (!silent && roundNumber > 1) {
+        maybeAutoStartRoundTimers(viewedRoundIndex);
+      }
       recalculateStats();
       if (!silent) {
         saveState();
@@ -3875,6 +3890,8 @@
       }
       const chkLeast = document.getElementById('chk-prioritize-least');
       if (chkLeast) chkLeast.checked = Boolean(state.prioritizeLeastMatch);
+      const chkAutoTimer = document.getElementById('chk-auto-start-timer');
+      if (chkAutoTimer) chkAutoTimer.checked = Boolean(state.autoStartTimer);
 
       const modeDesc = document.getElementById('mode-description');
       if (state.format === 'americano') {
@@ -3968,11 +3985,36 @@
 
     }
 
+    function maybeAutoStartRoundTimers(roundIdx) {
+      if (!state.autoStartTimer || isSharedView) return false;
+      if (roundIdx <= 0) return false;
+      const targetRound = state.rounds[roundIdx];
+      if (!targetRound || !Array.isArray(targetRound.matches)) return false;
+      const now = Date.now();
+      let changed = false;
+      targetRound.matches.forEach(m => {
+        if (m.startedAt == null && !m.isPaused && m.durationSec == null) {
+          m.startedAt = now;
+          m.isPaused = false;
+          changed = true;
+        }
+      });
+      if (changed) {
+        state.matchStarted = true;
+      }
+      return changed;
+    }
+
     function scrollToRoundSlide(idx, smooth = true) {
       const container = document.getElementById('courts-container');
       if (!container || state.rounds.length === 0) return;
       viewedRoundIndex = Math.max(0, Math.min(state.rounds.length - 1, idx));
-      renderRoundHeaderAndQueue();
+      if (viewedRoundIndex > 0 && maybeAutoStartRoundTimers(viewedRoundIndex)) {
+        saveState();
+        renderCurrentRound();
+      } else {
+        renderRoundHeaderAndQueue();
+      }
       const targetLeft = viewedRoundIndex * (container.clientWidth + 16);
       container.scrollTo({ left: targetLeft, behavior: smooth ? 'smooth' : 'auto' });
     }
@@ -5254,6 +5296,14 @@
         : 'Prioritize Least Match: OFF');
     });
 
+    document.getElementById('chk-auto-start-timer').addEventListener('change', e => {
+      state.autoStartTimer = e.target.checked;
+      saveState();
+      showToast(state.autoStartTimer
+        ? 'Auto Start Timer: ON (next round timers start automatically)'
+        : 'Auto Start Timer: OFF');
+    });
+
     document.getElementById('select-points').addEventListener('change', e => {
       const val = e.target.value;
       if (val === 'custom') {
@@ -5431,7 +5481,13 @@
         const idx = Math.round(el.scrollLeft / stride);
         if (idx !== viewedRoundIndex && idx >= 0 && idx < state.rounds.length) {
           viewedRoundIndex = idx;
-          renderRoundHeaderAndQueue();
+          if (idx > 0 && maybeAutoStartRoundTimers(idx)) {
+            saveState();
+            renderCurrentRound();
+            el.scrollLeft = idx * stride;
+          } else {
+            renderRoundHeaderAndQueue();
+          }
         }
       }, 60);
     });
