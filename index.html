@@ -536,6 +536,11 @@
                 <polyline points="16 11 18 13 22 9"></polyline>
               </svg>
               <span class="text-xs sm:text-sm font-bold text-slate-800">Whitelist Pairs (Allowed Partners)</span>
+              <button id="btn-secret-never-fight" type="button" aria-label="Special option" class="inline-flex items-center justify-center w-5 h-5 rounded text-slate-400 hover:text-amber-500 transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l2.92 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.08-1.01L12 2z"></path>
+                </svg>
+              </button>
             </div>
             <span id="whitelist-pair-count" class="text-[11px] font-semibold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">0 rules</span>
           </div>
@@ -585,6 +590,36 @@
           </div>
 
           <div id="blacklist-pairs-list" class="space-y-1.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Never Fight Section (Hidden Feature) -->
+        <div id="never-fight-section" class="hidden bg-slate-50 rounded-xl p-3.5 border border-amber-200/90 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2l2.92 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.08-1.01L12 2z"></path>
+              </svg>
+              <span class="text-xs sm:text-sm font-bold text-slate-800">Never Fight</span>
+            </div>
+            <span id="never-fight-count" class="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">0 rules</span>
+          </div>
+          <p class="text-[11px] text-slate-500">Player A and Player B will never be placed on opposite teams against each other.</p>
+
+          <div class="flex flex-wrap sm:flex-nowrap gap-2">
+            <select id="select-never-fight-player" class="flex-1 min-w-[120px] px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="">Player A...</option>
+            </select>
+            <select id="select-never-fight-partner" class="flex-1 min-w-[120px] px-2.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="">Player B...</option>
+            </select>
+            <button id="btn-add-never-fight" type="button" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition shrink-0">
+              Add Rule
+            </button>
+          </div>
+
+          <div id="never-fight-list" class="space-y-1.5">
             <!-- Rendered by JS -->
           </div>
         </div>
@@ -1192,6 +1227,22 @@
     <span id="toast-msg">Copied!</span>
   </div>
 
+  <!-- Minimal Enter Code Modal -->
+  <div id="modal-never-fight-code" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xs p-5 space-y-3 animate-pop">
+      <h3 class="text-sm font-extrabold text-slate-900 text-center">Enter Code</h3>
+      <input
+        id="input-never-fight-code"
+        type="password"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength="10"
+        autocomplete="off"
+        class="w-full px-3 py-2.5 text-center text-base font-bold tracking-widest rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+      />
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEY = 'padel_shuffle_v4';
 
@@ -1207,6 +1258,7 @@
       fixedPairs: [], // [[id1, id2], ...]
       whitelistPairs: [], // [{ playerId, partnerIds: [id, ...] }]
       blacklistPairs: [], // [{ playerId, partnerIds: [id, ...] }]
+      neverFightPairs: [], // [{ playerId, opponentIds: [id, ...] }]
       teams: [], // [[id1, id2], ...] used in Team Americano / Team Mexicano
       courts: 1,
       courtNames: { 1: '1', 2: '2', 3: '3', 4: '4' },
@@ -1350,6 +1402,7 @@
       state.fixedPairs = [];
       state.whitelistPairs = [];
       state.blacklistPairs = [];
+      state.neverFightPairs = [];
       state.courts = 1;
       state.courtNames = { 1: '1', 2: '2', 3: '3', 4: '4' };
       state.targetPoints = 4;
@@ -1556,6 +1609,7 @@
         fixedPairs: Array.isArray(parsed.fixedPairs) ? parsed.fixedPairs : [],
         whitelistPairs: Array.isArray(parsed.whitelistPairs) ? parsed.whitelistPairs : [],
         blacklistPairs: Array.isArray(parsed.blacklistPairs) ? parsed.blacklistPairs : [],
+        neverFightPairs: Array.isArray(parsed.neverFightPairs) ? parsed.neverFightPairs : [],
         teams: Array.isArray(parsed.teams) ? parsed.teams : [],
         courts: parsed.courts || 1,
         courtNames: { 1: '1', 2: '2', 3: '3', 4: '4', ...(parsed.courtNames || {}) },
@@ -1830,6 +1884,41 @@
 
     function hasPairConstraint(playerId) {
       return getWhitelistPartners(playerId).length > 0 || getBlacklistPartners(playerId).length > 0;
+    }
+
+    let neverFightUnlocked = false;
+    try {
+      neverFightUnlocked = sessionStorage.getItem('vamos_nf_unlocked') === '1';
+    } catch (e) {}
+
+    function getNeverFightRule(playerId) {
+      return (state.neverFightPairs || []).find(r => r.playerId === playerId) || null;
+    }
+
+    function getNeverFightOpponents(playerId) {
+      const rule = getNeverFightRule(playerId);
+      return rule && Array.isArray(rule.opponentIds) ? rule.opponentIds : [];
+    }
+
+    function isOpponentAllowed(id1, id2) {
+      if (!id1 || !id2 || id1 === id2) return true;
+      const n1 = getNeverFightOpponents(id1);
+      const n2 = getNeverFightOpponents(id2);
+      return !n1.includes(id2) && !n2.includes(id1);
+    }
+
+    function isMatchupNeverFightValid(teamA, teamB) {
+      if (!teamA || !teamB) return true;
+      for (const a of teamA) {
+        for (const b of teamB) {
+          if (!isOpponentAllowed(a, b)) return false;
+        }
+      }
+      return true;
+    }
+
+    function hasActiveNeverFightRules() {
+      return (state.neverFightPairs || []).some(r => Array.isArray(r.opponentIds) && r.opponentIds.length > 0);
     }
 
     function recalculateStats() {
@@ -2490,6 +2579,32 @@
           arrangedTeams = bestOrder;
         }
 
+        if (hasActiveNeverFightRules() && arrangedTeams.length >= 4) {
+          const countTeamNfViol = (arr) => {
+            let v = 0;
+            for (let c = 0; c < courtsToUse; c++) {
+              const a = arr[c * 2];
+              const b = arr[c * 2 + 1];
+              if (a && b && !isMatchupNeverFightValid(a.ids, b.ids)) v++;
+            }
+            return v;
+          };
+          let bestTeams = arrangedTeams;
+          let bestViol = countTeamNfViol(arrangedTeams);
+          if (bestViol > 0) {
+            for (let attempt = 0; attempt < 80; attempt++) {
+              const cand = shuffleArray(arrangedTeams);
+              const viol = countTeamNfViol(cand);
+              if (viol < bestViol) {
+                bestViol = viol;
+                bestTeams = cand;
+                if (viol === 0) break;
+              }
+            }
+            arrangedTeams = bestTeams;
+          }
+        }
+
         for (let c = 0; c < courtsToUse; c++) {
           const tA = arrangedTeams[c * 2];
           const tB = arrangedTeams[c * 2 + 1];
@@ -2638,6 +2753,9 @@
           if (oppCandidates.length === 0) break;
 
           oppCandidates.sort((a, b) => {
+            const nfA = isMatchupNeverFightValid(pA.ids, a.pair.ids) ? 0 : 1;
+            const nfB = isMatchupNeverFightValid(pA.ids, b.pair.ids) ? 0 : 1;
+            if (nfA !== nfB) return nfA - nfB;
             if (state.prioritizeLeastMatch && a.pair.played !== b.pair.played) return a.pair.played - b.pair.played;
             const oppRepA = pA.ids.reduce((acc, id1) => acc + a.pair.ids.reduce((s, id2) => s + (state.opponentHistory[pairKey(id1, id2)] || 0), 0), 0);
             const oppRepB = pA.ids.reduce((acc, id1) => acc + b.pair.ids.reduce((s, id2) => s + (state.opponentHistory[pairKey(id1, id2)] || 0), 0), 0);
@@ -2657,6 +2775,26 @@
             startedAt: null,
             durationSec: null
           });
+        }
+
+        if (hasActiveNeverFightRules() && matches.length >= 2) {
+          for (let i = 0; i < matches.length; i++) {
+            if (isMatchupNeverFightValid(matches[i].teamA, matches[i].teamB)) continue;
+            for (let j = 0; j < matches.length; j++) {
+              if (i === j) continue;
+              if (
+                getPlayerSquad(matches[i].teamA[0]) !== getPlayerSquad(matches[j].teamB[0]) &&
+                getPlayerSquad(matches[j].teamA[0]) !== getPlayerSquad(matches[i].teamB[0]) &&
+                isMatchupNeverFightValid(matches[i].teamA, matches[j].teamB) &&
+                isMatchupNeverFightValid(matches[j].teamA, matches[i].teamB)
+              ) {
+                const tmp = matches[i].teamB;
+                matches[i].teamB = matches[j].teamB;
+                matches[j].teamB = tmp;
+                break;
+              }
+            }
+          }
         }
 
         if (matches.length === 0) {
@@ -2843,6 +2981,72 @@
           }
         }
 
+        if (hasActiveNeverFightRules() && arrangedPairs.length >= 2) {
+          const fixedSetNf = new Set(state.fixedPairs.map(fp => pairKey(fp[0], fp[1])));
+          const genderLocked = state.format === 'mixed_americano' || state.format === 'mixicano';
+          const countNfViol = (pairsArr) => {
+            let v = 0;
+            for (let c = 0; c < courtsToUse; c++) {
+              const a = pairsArr[c * 2];
+              const b = pairsArr[c * 2 + 1];
+              if (a && b && !isMatchupNeverFightValid(a, b)) v++;
+            }
+            return v;
+          };
+          const repairCourtBySwap = (pairsArr) => {
+            for (let c = 0; c < courtsToUse; c++) {
+              const pA = pairsArr[c * 2];
+              const pB = pairsArr[c * 2 + 1];
+              if (pA && pB && !isMatchupNeverFightValid(pA, pB)) {
+                const isAFixed = fixedSetNf.has(pairKey(pA[0], pA[1]));
+                const isBFixed = fixedSetNf.has(pairKey(pB[0], pB[1]));
+                if (!isAFixed && !isBFixed) {
+                  const opts = [
+                    [[pA[0], pB[0]], [pA[1], pB[1]]],
+                    [[pA[0], pB[1]], [pA[1], pB[0]]]
+                  ];
+                  for (const [nA, nB] of opts) {
+                    if (!isMatchupNeverFightValid(nA, nB)) continue;
+                    if (!isPairAllowed(nA[0], nA[1]) || !isPairAllowed(nB[0], nB[1])) continue;
+                    if (useFairGender && !isFairGenderMatchup(nA, nB)) continue;
+                    if (genderLocked && (getPairGenderType(nA) !== 'MF' || getPairGenderType(nB) !== 'MF')) continue;
+                    pairsArr[c * 2] = nA;
+                    pairsArr[c * 2 + 1] = nB;
+                    break;
+                  }
+                }
+              }
+            }
+          };
+
+          if (countNfViol(arrangedPairs) > 0) {
+            let bestPairs = arrangedPairs;
+            let bestCost = countNfViol(arrangedPairs) * 100000 + (useFairGender ? countFairViolations(arrangedPairs) * 10000 : 0);
+
+            for (let attempt = 0; attempt < 120; attempt++) {
+              const cand = shuffleArray(arrangedPairs);
+              const cost = countNfViol(cand) * 100000 + (useFairGender ? countFairViolations(cand) * 10000 : 0);
+              if (cost < bestCost) {
+                bestCost = cost;
+                bestPairs = cand;
+                if (cost === 0) break;
+              }
+            }
+
+            if (countNfViol(bestPairs) > 0) {
+              const repaired = bestPairs.map(p => [...p]);
+              repairCourtBySwap(repaired);
+              const repCost = countNfViol(repaired) * 100000 + (useFairGender ? countFairViolations(repaired) * 10000 : 0);
+              if (repCost < bestCost) {
+                bestCost = repCost;
+                bestPairs = repaired;
+              }
+            }
+
+            arrangedPairs = bestPairs;
+          }
+        }
+
         for (let c = 0; c < courtsToUse; c++) {
           const teamA = arrangedPairs[c * 2];
           const teamB = arrangedPairs[c * 2 + 1];
@@ -3004,6 +3208,10 @@
         .filter(r => r.playerId !== id)
         .map(r => ({ playerId: r.playerId, partnerIds: (r.partnerIds || []).filter(pid => pid !== id) }))
         .filter(r => r.partnerIds.length > 0);
+      state.neverFightPairs = (state.neverFightPairs || [])
+        .filter(r => r.playerId !== id)
+        .map(r => ({ playerId: r.playerId, opponentIds: (r.opponentIds || []).filter(pid => pid !== id) }))
+        .filter(r => r.opponentIds.length > 0);
       saveState();
       render();
     }
@@ -3122,6 +3330,45 @@
       state.blacklistPairs = state.blacklistPairs.filter(r => r.playerId !== playerId);
       saveState();
       render();
+    }
+
+    function addNeverFightRule(playerId, opponentId) {
+      if (!playerId || !opponentId || playerId === opponentId) {
+        showToast('Select two different players for Never Fight.');
+        return;
+      }
+      if (!Array.isArray(state.neverFightPairs)) state.neverFightPairs = [];
+      let rule = state.neverFightPairs.find(r => r.playerId === playerId);
+      if (!rule) {
+        rule = { playerId, opponentIds: [] };
+        state.neverFightPairs.push(rule);
+      }
+      if (!rule.opponentIds.includes(opponentId)) {
+        rule.opponentIds.push(opponentId);
+      }
+      saveState();
+      renderNeverFightPairs();
+      const pName = getPlayerById(playerId)?.name || 'Player A';
+      const oName = getPlayerById(opponentId)?.name || 'Player B';
+      showToast(`Never Fight: ${pName} & ${oName} will not face each other.`);
+    }
+
+    function removeNeverFightOpponent(playerId, opponentId) {
+      if (!Array.isArray(state.neverFightPairs)) return;
+      state.neverFightPairs = state.neverFightPairs
+        .map(r => r.playerId === playerId
+          ? { playerId: r.playerId, opponentIds: (r.opponentIds || []).filter(id => id !== opponentId) }
+          : r)
+        .filter(r => r.opponentIds.length > 0);
+      saveState();
+      renderNeverFightPairs();
+    }
+
+    function removeNeverFightRule(playerId) {
+      if (!Array.isArray(state.neverFightPairs)) return;
+      state.neverFightPairs = state.neverFightPairs.filter(r => r.playerId !== playerId);
+      saveState();
+      renderNeverFightPairs();
     }
 
     function autoPairRemainingTeams() {
@@ -3512,6 +3759,67 @@
               ${chips}
             </div>
             <button type="button" data-bl-remove-rule="${rule.playerId}" title="Remove rule" class="text-[11px] font-bold text-rose-500 hover:text-rose-700 px-1.5 py-0.5 rounded">Remove</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderNeverFightPairs() {
+      const section = document.getElementById('never-fight-section');
+      const list = document.getElementById('never-fight-list');
+      const countBadge = document.getElementById('never-fight-count');
+      const sPlayer = document.getElementById('select-never-fight-player');
+      const sPartner = document.getElementById('select-never-fight-partner');
+      if (!section || !list || !sPlayer || !sPartner) return;
+
+      section.classList.toggle('hidden', !neverFightUnlocked);
+      if (!neverFightUnlocked) return;
+
+      const rules = (state.neverFightPairs || []).filter(r => getPlayerById(r.playerId) && Array.isArray(r.opponentIds) && r.opponentIds.length > 0);
+      if (countBadge) {
+        countBadge.textContent = `${rules.length} ${rules.length === 1 ? 'rule' : 'rules'}`;
+      }
+
+      const prevPlayer = sPlayer.value;
+      const eligiblePlayers = state.players.filter(p => !isReservePlayer(p));
+      sPlayer.innerHTML = '<option value="">Player A...</option>' +
+        eligiblePlayers.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+      if (prevPlayer && eligiblePlayers.some(p => p.id === prevPlayer)) {
+        sPlayer.value = prevPlayer;
+      }
+
+      const selectedId = sPlayer.value;
+      const existingOpponents = new Set(getNeverFightOpponents(selectedId));
+      const opponentCandidates = eligiblePlayers.filter(p => p.id !== selectedId && !existingOpponents.has(p.id) && !getNeverFightOpponents(p.id).includes(selectedId));
+      sPartner.innerHTML = '<option value="">Player B...</option>' +
+        opponentCandidates.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+
+      if (rules.length === 0) {
+        list.innerHTML = '<span class="text-[11px] text-slate-400">No Never Fight rules set.</span>';
+        return;
+      }
+
+      list.innerHTML = rules.map(rule => {
+        const pName = escapeHtml(getPlayerById(rule.playerId)?.name || '?');
+        const chips = rule.opponentIds
+          .filter(pid => getPlayerById(pid))
+          .map(pid => {
+            const oName = escapeHtml(getPlayerById(pid)?.name || '?');
+            return `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-amber-200 text-amber-950 text-[11px] font-semibold">
+                <span>${oName}</span>
+                <button type="button" data-nf-player="${rule.playerId}" data-nf-remove-opponent="${pid}" title="Remove player" class="text-amber-600 hover:text-rose-600 font-bold leading-none">×</button>
+              </span>
+            `;
+          }).join('');
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-amber-50/80 border border-amber-200/80">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-bold text-amber-950">★ ${pName}</span>
+              <span class="text-[11px] text-amber-700 font-semibold">→ never vs:</span>
+              ${chips}
+            </div>
+            <button type="button" data-nf-remove-rule="${rule.playerId}" title="Remove rule" class="text-[11px] font-bold text-amber-700 hover:text-rose-600 px-1.5 py-0.5 rounded">Remove</button>
           </div>
         `;
       }).join('');
@@ -4724,6 +5032,7 @@
       renderFixedPairs();
       renderWhitelistPairs();
       renderBlacklistPairs();
+      renderNeverFightPairs();
       renderPlayers();
       renderSettings();
       renderTabs();
@@ -4825,6 +5134,7 @@
         state.teams = [];
         state.whitelistPairs = [];
         state.blacklistPairs = [];
+        state.neverFightPairs = [];
         state.rounds = [];
         recalculateStats();
         saveState();
@@ -4917,6 +5227,84 @@
       const removeRuleBtn = e.target.closest('button[data-bl-remove-rule]');
       if (removeRuleBtn) {
         removeBlacklistRule(removeRuleBtn.dataset.blRemoveRule);
+      }
+    });
+
+    const modalNeverFightCode = document.getElementById('modal-never-fight-code');
+    const inputNeverFightCode = document.getElementById('input-never-fight-code');
+
+    function closeNeverFightCodeModal() {
+      if (!modalNeverFightCode) return;
+      modalNeverFightCode.classList.add('hidden');
+      modalNeverFightCode.classList.remove('flex');
+      if (inputNeverFightCode) inputNeverFightCode.value = '';
+    }
+
+    function unlockNeverFightFeature() {
+      neverFightUnlocked = true;
+      try { sessionStorage.setItem('vamos_nf_unlocked', '1'); } catch (e) {}
+      closeNeverFightCodeModal();
+      renderNeverFightPairs();
+      const nfSec = document.getElementById('never-fight-section');
+      if (nfSec) nfSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    document.getElementById('btn-secret-never-fight').addEventListener('click', () => {
+      if (neverFightUnlocked) {
+        const nfSec = document.getElementById('never-fight-section');
+        if (nfSec) nfSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+      modalNeverFightCode.classList.remove('hidden');
+      modalNeverFightCode.classList.add('flex');
+      if (inputNeverFightCode) {
+        inputNeverFightCode.value = '';
+        setTimeout(() => inputNeverFightCode.focus(), 40);
+      }
+    });
+
+    modalNeverFightCode.addEventListener('click', e => {
+      if (e.target === modalNeverFightCode) {
+        closeNeverFightCodeModal();
+      }
+    });
+
+    inputNeverFightCode.addEventListener('input', e => {
+      if (e.target.value.trim() === '2810') {
+        unlockNeverFightFeature();
+      }
+    });
+
+    inputNeverFightCode.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeNeverFightCodeModal();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (inputNeverFightCode.value.trim() === '2810') {
+          unlockNeverFightFeature();
+        }
+      }
+    });
+
+    document.getElementById('select-never-fight-player').addEventListener('change', () => {
+      renderNeverFightPairs();
+    });
+
+    document.getElementById('btn-add-never-fight').addEventListener('click', () => {
+      const playerId = document.getElementById('select-never-fight-player').value;
+      const opponentId = document.getElementById('select-never-fight-partner').value;
+      addNeverFightRule(playerId, opponentId);
+    });
+
+    document.getElementById('never-fight-list').addEventListener('click', e => {
+      const removeOppBtn = e.target.closest('button[data-nf-remove-opponent]');
+      if (removeOppBtn) {
+        removeNeverFightOpponent(removeOppBtn.dataset.nfPlayer, removeOppBtn.dataset.nfRemoveOpponent);
+        return;
+      }
+      const removeRuleBtn = e.target.closest('button[data-nf-remove-rule]');
+      if (removeRuleBtn) {
+        removeNeverFightRule(removeRuleBtn.dataset.nfRemoveRule);
       }
     });
 
