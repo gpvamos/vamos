@@ -85,6 +85,10 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-header-account" type="button" title="Account &amp; Club" class="hidden inline-flex items-center gap-1.5 px-2.5 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-[0.98] border border-slate-700 text-slate-100 text-xs font-semibold transition max-w-[140px]">
+          <span id="header-account-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="header-account-label" class="truncate">Sign In</span>
+        </button>
         <button id="btn-share-summary" type="button" title="Share Live Score &amp; Rankings" aria-label="Share Live Score and Rankings" class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white transition">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="18" cy="5" r="3"></circle>
@@ -118,8 +122,96 @@
       </button>
     </div>
 
+    <!-- Auth & Club Selector Gate -->
+    <section id="auth-club-gate" class="hidden max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5 animate-pop">
+      <!-- View A: Signed Out -->
+      <div id="auth-view-signin" class="space-y-4">
+        <div class="text-center space-y-1.5">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">VAMOS! Account</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Welcome to VAMOS!</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Sign in with Google to access your club, or continue as a guest for quick play.</p>
+        </div>
+
+        <div id="auth-error-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 font-medium"></div>
+
+        <div class="space-y-2.5">
+          <button id="btn-google-signin" type="button" class="w-full flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.99] border border-slate-300 text-slate-800 font-bold text-sm shadow-xs transition disabled:opacity-60">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            <span id="btn-google-signin-label">Continue with Google</span>
+          </button>
+
+          <div class="flex items-center gap-3 text-[11px] text-slate-400 font-semibold">
+            <span class="flex-1 h-px bg-slate-200"></span>
+            <span>or</span>
+            <span class="flex-1 h-px bg-slate-200"></span>
+          </div>
+
+          <button id="btn-continue-guest" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition">
+            Continue as Guest →
+          </button>
+        </div>
+
+        <p class="text-[11px] text-slate-400 text-center leading-relaxed">
+          Guests can still create sessions, shuffle matches, and share live scores without signing in.
+        </p>
+      </div>
+
+      <!-- View B: Signed In — Choose Club -->
+      <div id="auth-view-clubs" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="auth-user-avatar" class="w-9 h-9 rounded-full bg-emerald-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0 overflow-hidden"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="auth-user-name" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate"></span>
+                <span id="auth-creator-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">Creator</span>
+              </div>
+              <p id="auth-user-email" class="text-[11px] text-slate-500 truncate"></p>
+            </div>
+          </div>
+          <button id="btn-auth-signout" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 text-xs font-bold transition">
+            Sign Out
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Choose Your Club</h3>
+            <p class="text-[11px] text-slate-500">Pick a club to start hosting or viewing sessions.</p>
+          </div>
+          <button id="btn-open-manage-clubs" type="button" class="hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition">
+            <span>⚙️</span>
+            <span>Manage</span>
+          </button>
+        </div>
+
+        <div id="auth-clubs-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 font-medium"></div>
+
+        <div id="auth-clubs-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-0.5">
+          <!-- Rendered by JS -->
+        </div>
+
+        <button id="btn-clubs-continue-guest" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition">
+          Continue as Guest (No Club) →
+        </button>
+      </div>
+    </section>
+
     <!-- Session Setup Landing Page -->
     <section id="landing-session-gate" class="hidden max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+      <div id="landing-context-bar" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+        <div class="min-w-0 truncate">
+          <span id="landing-context-badge" class="font-bold text-slate-700">Guest Mode</span>
+        </div>
+        <button id="btn-landing-change-mode" type="button" class="shrink-0 font-bold text-emerald-700 hover:underline">
+          Sign In / Switch Club
+        </button>
+      </div>
       <div class="text-center space-y-1">
         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">New Match Session</span>
         <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Setup Your Session</h2>
@@ -1264,6 +1356,203 @@
       </div>
     </div>
   </div>
+
+  <!-- Creator: Manage Clubs & Host Assignment Modal -->
+  <div id="modal-manage-clubs" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Manage Clubs &amp; Hosts</h3>
+          <p class="text-[11px] text-slate-500">Creator only · Assign Google emails as club hosts</p>
+        </div>
+        <button id="btn-close-manage-clubs" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <form id="form-create-club" class="flex gap-2">
+          <input id="input-new-club-name" type="text" required placeholder="New club name (e.g. Gerbang Palem Court Club)" class="flex-1 min-w-0 px-3 py-2 text-base sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="submit" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition">
+            + Add
+          </button>
+        </form>
+        <div id="manage-clubs-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 font-medium"></div>
+        <div id="manage-clubs-list" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Account & Club Menu Modal -->
+  <div id="modal-account-menu" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xs p-5 space-y-3.5 animate-pop">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Account &amp; Club</h3>
+        <button id="btn-close-account-menu" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="account-menu-body" class="space-y-2.5 text-xs">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Auth & RTDB Module Bridge -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getDatabase,
+      ref,
+      get,
+      set,
+      remove
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyACd53rGmnOzDw2LtGCnK8X5o1S39pdC_g",
+      authDomain: "vamos-app-26.firebaseapp.com",
+      databaseURL: "https://vamos-app-26-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "vamos-app-26",
+      storageBucket: "vamos-app-26.firebasestorage.app",
+      messagingSenderId: "996693425200",
+      appId: "1:996693425200:web:da0b0abeda4ed21f3481f5",
+      measurementId: "G-M8PKFLR5QS"
+    };
+
+    const CREATOR_EMAIL = 'yos.yoshua@gmail.com';
+    const sanitizeEmailKey = (email) => String(email || '').trim().toLowerCase().replace(/\./g, ',');
+    const makeClubSlug = (name) => {
+      const base = String(name || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 28) || 'club';
+      return `${base}-${Math.random().toString(36).slice(2, 6)}`;
+    };
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    let provider = null;
+    let authListeners = [];
+
+    try {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getDatabase(app);
+      provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+
+      getRedirectResult(auth).catch((err) => {
+        console.warn('Redirect sign-in note:', err?.code || err?.message);
+      });
+
+      onAuthStateChanged(auth, (user) => {
+        authListeners.forEach((fn) => {
+          try { fn(user); } catch (e) { console.error(e); }
+        });
+      });
+    } catch (err) {
+      console.error('Firebase init failed:', err);
+    }
+
+    window.vamosFirebase = {
+      CREATOR_EMAIL,
+      sanitizeEmailKey,
+      isReady: () => Boolean(auth && db),
+      getCurrentUser: () => (auth ? auth.currentUser : null),
+      onAuthChange: (fn) => {
+        authListeners.push(fn);
+        if (auth && auth.currentUser !== undefined) {
+          try { fn(auth.currentUser); } catch (e) {}
+        }
+      },
+      signInGoogle: async () => {
+        if (!auth || !provider) throw new Error('Firebase Auth is not initialized.');
+        try {
+          const result = await signInWithPopup(auth, provider);
+          return result.user;
+        } catch (err) {
+          if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment') {
+            await signInWithRedirect(auth, provider);
+            return null;
+          }
+          throw err;
+        }
+      },
+      signOutGoogle: async () => {
+        if (!auth) return;
+        await signOut(auth);
+      },
+      loadClubs: async () => {
+        if (!db) throw new Error('Firebase DB is not initialized.');
+        const snap = await get(ref(db, 'clubs'));
+        if (!snap.exists()) return [];
+        const raw = snap.val() || {};
+        return Object.keys(raw).map((id) => {
+          const item = raw[id] || {};
+          const hostsObj = item.hosts && typeof item.hosts === 'object' ? item.hosts : {};
+          const hosts = Object.entries(hostsObj).map(([key, val]) => ({
+            key,
+            email: (val && typeof val === 'object' && val.email) ? String(val.email) : key.replace(/,/g, '.')
+          }));
+          return {
+            id,
+            name: item.name || id,
+            createdAt: item.createdAt || 0,
+            hosts
+          };
+        }).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      },
+      createClub: async (name) => {
+        if (!db || !auth?.currentUser) throw new Error('Sign in required.');
+        const clubId = makeClubSlug(name);
+        await set(ref(db, `clubs/${clubId}`), {
+          name: String(name).trim(),
+          createdAt: Date.now(),
+          createdBy: auth.currentUser.email || ''
+        });
+        return clubId;
+      },
+      deleteClub: async (clubId) => {
+        if (!db || !auth?.currentUser) throw new Error('Sign in required.');
+        await remove(ref(db, `clubs/${clubId}`));
+      },
+      assignHostEmail: async (clubId, email) => {
+        if (!db || !auth?.currentUser) throw new Error('Sign in required.');
+        const cleanEmail = String(email || '').trim().toLowerCase();
+        if (!cleanEmail || !cleanEmail.includes('@')) throw new Error('Enter a valid email address.');
+        const key = sanitizeEmailKey(cleanEmail);
+        await set(ref(db, `clubs/${clubId}/hosts/${key}`), {
+          email: cleanEmail,
+          assignedAt: Date.now(),
+          assignedBy: auth.currentUser.email || ''
+        });
+      },
+      removeHostEmail: async (clubId, emailKey) => {
+        if (!db || !auth?.currentUser) throw new Error('Sign in required.');
+        await remove(ref(db, `clubs/${clubId}/hosts/${emailKey}`));
+      }
+    };
+    window.dispatchEvent(new CustomEvent('vamos-firebase-ready'));
+  </script>
 
   <script>
     const STORAGE_KEY = 'padel_shuffle_v4';
@@ -4982,10 +5271,39 @@
     }
 
     function renderTabs() {
-      const needsLanding = !isSharedView && !(state.sessionMeta && state.sessionMeta.initialized);
+      const sessionReady = Boolean(state.sessionMeta && state.sessionMeta.initialized);
+      const needsAuthGate = !isSharedView && !isCoHostDevice && (!sessionReady || forceAuthGateOpen) && (!authModeChosen || forceAuthGateOpen);
+      const needsLanding = !isSharedView && !needsAuthGate && !sessionReady;
+      const authGateEl = document.getElementById('auth-club-gate');
       const landingEl = document.getElementById('landing-session-gate');
       const infoBar = document.getElementById('session-info-bar');
       const mainNav = document.querySelector('nav[aria-label="Main Tabs"]');
+      const acctBtn = document.getElementById('btn-header-account');
+
+      updateHeaderAccountPill();
+      updateLandingContextBar();
+
+      if (acctBtn) {
+        acctBtn.classList.toggle('hidden', isSharedView || isCoHostDevice);
+      }
+
+      if (needsAuthGate) {
+        if (authGateEl) authGateEl.classList.remove('hidden');
+        landingEl.classList.add('hidden');
+        infoBar.classList.add('hidden');
+        if (mainNav) mainNav.classList.add('hidden');
+        document.getElementById('panel-live').classList.add('hidden');
+        document.getElementById('panel-leaderboard').classList.add('hidden');
+        document.getElementById('panel-players').classList.add('hidden');
+        document.getElementById('panel-settings').classList.add('hidden');
+        document.getElementById('shared-view-banner').classList.add('hidden');
+        document.getElementById('btn-reset-rounds').classList.add('hidden');
+        document.getElementById('btn-share-summary').classList.add('hidden');
+        renderAuthClubGate();
+        return;
+      }
+
+      if (authGateEl) authGateEl.classList.add('hidden');
 
       if (needsLanding) {
         const dateInput = document.getElementById('input-session-date');
@@ -5010,7 +5328,10 @@
       landingEl.classList.add('hidden');
       if (!isSharedView && state.sessionMeta && state.sessionMeta.initialized) {
         infoBar.classList.remove('hidden');
-        document.getElementById('session-bar-title').textContent = state.sessionMeta.title || 'Padel / Tennis Session';
+        const activeClubName = state.sessionMeta.clubName || (selectedClub && selectedClub.name) || '';
+        document.getElementById('session-bar-title').textContent = activeClubName
+          ? `${activeClubName} · ${state.sessionMeta.title || 'Session'}`
+          : (state.sessionMeta.title || 'Padel / Tennis Session');
         const metaEl = document.getElementById('session-bar-meta');
         const loc = (state.sessionMeta.location || '').trim();
         const restParts = [formatDateDDMMYYYY(state.sessionMeta.date), state.sessionMeta.time].filter(Boolean).map(escapeHtml).join(' · ');
@@ -6433,7 +6754,16 @@
       const time = document.getElementById('input-session-time').value.trim();
       if (!title || !location || !date || !time) return;
       state.sessionId = genSessionId();
-      state.sessionMeta = { title, location, date, time, initialized: true };
+      state.sessionMeta = {
+        title,
+        location,
+        date,
+        time,
+        initialized: true,
+        clubId: selectedClub ? selectedClub.id : null,
+        clubName: selectedClub ? selectedClub.name : null,
+        hostEmail: (currentAuthUser && currentAuthUser.email) ? currentAuthUser.email.toLowerCase() : null
+      };
       state.activeTab = 'players';
       saveState();
       syncUrlSessionParam();
@@ -6616,6 +6946,535 @@
       showToast(`${parsed.length} player(s) added.`);
     });
 
+    // =========================================================================
+    // AUTHENTICATION, MULTI-CLUB & CREATOR HOST MANAGEMENT
+    // =========================================================================
+    const CREATOR_EMAIL = 'yos.yoshua@gmail.com';
+    const SELECTED_CLUB_STORAGE_KEY = 'vamos_selected_club_v1';
+    const GUEST_MODE_STORAGE_KEY = 'vamos_guest_mode_v1';
+
+    let currentAuthUser = null;
+    let clubsCache = [];
+    let clubsLoading = false;
+    let clubsErrorMsg = '';
+    let selectedClub = null; // { id, name, role }
+    let authModeChosen = false; // true after user picks a Club or Continue as Guest
+    let forceAuthGateOpen = false;
+    let pendingDeleteClubId = null;
+
+    function loadSavedClubPreference() {
+      try {
+        const rawClub = localStorage.getItem(SELECTED_CLUB_STORAGE_KEY);
+        if (rawClub) {
+          const parsed = JSON.parse(rawClub);
+          if (parsed && parsed.id && parsed.name) {
+            selectedClub = parsed;
+            authModeChosen = true;
+            return;
+          }
+        }
+        if (sessionStorage.getItem(GUEST_MODE_STORAGE_KEY) === '1') {
+          authModeChosen = true;
+        }
+      } catch (e) {}
+    }
+    loadSavedClubPreference();
+
+    function isCreatorUser(user) {
+      return Boolean(user && user.email && user.email.trim().toLowerCase() === CREATOR_EMAIL);
+    }
+
+    function getUserClubRole(club, user) {
+      if (!user || !user.email) return 'Guest';
+      const email = user.email.trim().toLowerCase();
+      if (email === CREATOR_EMAIL) return 'Creator';
+      const isHost = (club.hosts || []).some(h => String(h.email || '').trim().toLowerCase() === email);
+      return isHost ? 'Host' : 'Member';
+    }
+
+    function getRoleBadgeHtml(role) {
+      if (role === 'Creator') {
+        return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">Creator</span>';
+      }
+      if (role === 'Host') {
+        return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Host</span>';
+      }
+      return '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Member</span>';
+    }
+
+    function updateHeaderAccountPill() {
+      const dot = document.getElementById('header-account-dot');
+      const label = document.getElementById('header-account-label');
+      if (!dot || !label) return;
+      if (currentAuthUser) {
+        if (selectedClub) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+          label.textContent = selectedClub.name;
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+          label.textContent = currentAuthUser.displayName || currentAuthUser.email || 'Account';
+        }
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+        label.textContent = 'Sign In';
+      }
+    }
+
+    function updateLandingContextBar() {
+      const badge = document.getElementById('landing-context-badge');
+      const btn = document.getElementById('btn-landing-change-mode');
+      if (!badge || !btn) return;
+      if (currentAuthUser && selectedClub) {
+        badge.innerHTML = `🏟️ <span class="text-slate-900">${escapeHtml(selectedClub.name)}</span> <span class="text-emerald-700 font-semibold">(${escapeHtml(selectedClub.role || 'Member')})</span>`;
+        btn.textContent = 'Switch Club';
+      } else if (currentAuthUser) {
+        badge.innerHTML = `👤 <span class="text-slate-900">${escapeHtml(currentAuthUser.email)}</span> · Guest Session`;
+        btn.textContent = 'Choose Club';
+      } else {
+        badge.innerHTML = '👤 Guest Mode · <span class="text-slate-500 font-normal">Not signed in</span>';
+        btn.textContent = 'Sign In with Google';
+      }
+    }
+
+    function renderAuthClubGate() {
+      const signinView = document.getElementById('auth-view-signin');
+      const clubsView = document.getElementById('auth-view-clubs');
+      if (!signinView || !clubsView) return;
+
+      if (!currentAuthUser) {
+        signinView.classList.remove('hidden');
+        clubsView.classList.add('hidden');
+        return;
+      }
+
+      signinView.classList.add('hidden');
+      clubsView.classList.remove('hidden');
+
+      const avatar = document.getElementById('auth-user-avatar');
+      const nameEl = document.getElementById('auth-user-name');
+      const emailEl = document.getElementById('auth-user-email');
+      const creatorBadge = document.getElementById('auth-creator-badge');
+      const manageBtn = document.getElementById('btn-open-manage-clubs');
+
+      const displayName = currentAuthUser.displayName || currentAuthUser.email || 'Host';
+      nameEl.textContent = displayName;
+      emailEl.textContent = currentAuthUser.email || '';
+      if (currentAuthUser.photoURL) {
+        avatar.innerHTML = `<img src="${escapeHtml(currentAuthUser.photoURL)}" alt="" class="w-full h-full object-cover" referrerpolicy="no-referrer" />`;
+      } else {
+        avatar.textContent = displayName.charAt(0).toUpperCase();
+      }
+
+      const creator = isCreatorUser(currentAuthUser);
+      creatorBadge.classList.toggle('hidden', !creator);
+      manageBtn.classList.toggle('hidden', !creator);
+
+      const errEl = document.getElementById('auth-clubs-error');
+      if (clubsErrorMsg) {
+        errEl.textContent = clubsErrorMsg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.classList.add('hidden');
+      }
+
+      const listEl = document.getElementById('auth-clubs-list');
+      if (clubsLoading) {
+        listEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-400 font-medium">Loading clubs...</div>';
+        return;
+      }
+
+      if (!clubsCache.length) {
+        listEl.innerHTML = creator
+          ? `<div class="rounded-xl border border-dashed border-slate-300 p-4 text-center space-y-1">
+               <p class="text-xs font-bold text-slate-700">No clubs created yet</p>
+               <p class="text-[11px] text-slate-500">Tap <strong>Manage</strong> above to create your first club and assign hosts.</p>
+             </div>`
+          : `<div class="rounded-xl border border-dashed border-slate-300 p-4 text-center space-y-1">
+               <p class="text-xs font-bold text-slate-700">No clubs available yet</p>
+               <p class="text-[11px] text-slate-500">Ask the Creator (${escapeHtml(CREATOR_EMAIL)}) to create a club or assign you as Host.</p>
+             </div>`;
+        return;
+      }
+
+      listEl.innerHTML = clubsCache.map(club => {
+        const role = getUserClubRole(club, currentAuthUser);
+        const hostCount = (club.hosts || []).length;
+        const isCurrent = selectedClub && selectedClub.id === club.id;
+        return `
+          <button type="button" data-select-club="${escapeHtml(club.id)}" class="btn-select-club w-full text-left flex items-center justify-between gap-3 p-3 rounded-xl border ${isCurrent ? 'border-emerald-400 bg-emerald-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'} transition">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(club.name)}</span>
+                ${getRoleBadgeHtml(role)}
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">${hostCount} assigned host${hostCount === 1 ? '' : 's'}</p>
+            </div>
+            <span class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Open →</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    async function refreshClubsList() {
+      if (!window.vamosFirebase || !window.vamosFirebase.isReady()) return;
+      clubsLoading = true;
+      clubsErrorMsg = '';
+      renderAuthClubGate();
+      renderManageClubsList();
+      try {
+        clubsCache = await window.vamosFirebase.loadClubs();
+        // Refresh selectedClub role if still present
+        if (selectedClub && currentAuthUser) {
+          const matched = clubsCache.find(c => c.id === selectedClub.id);
+          if (matched) {
+            selectedClub.name = matched.name;
+            selectedClub.role = getUserClubRole(matched, currentAuthUser);
+            try { localStorage.setItem(SELECTED_CLUB_STORAGE_KEY, JSON.stringify(selectedClub)); } catch (e) {}
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load clubs:', err);
+        clubsErrorMsg = err?.code === 'PERMISSION_DENIED'
+          ? 'Database rules not published yet. Check Firebase Realtime Database → Rules.'
+          : (err?.message || 'Could not load clubs.');
+      } finally {
+        clubsLoading = false;
+        renderAuthClubGate();
+        renderManageClubsList();
+        updateHeaderAccountPill();
+        updateLandingContextBar();
+      }
+    }
+
+    function renderManageClubsList() {
+      const container = document.getElementById('manage-clubs-list');
+      const errBox = document.getElementById('manage-clubs-error');
+      if (!container) return;
+      if (clubsErrorMsg) {
+        errBox.textContent = clubsErrorMsg;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+      if (clubsLoading) {
+        container.innerHTML = '<div class="py-4 text-center text-xs text-slate-400">Loading clubs...</div>';
+        return;
+      }
+      if (!clubsCache.length) {
+        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">No clubs yet. Add your first club above.</p>';
+        return;
+      }
+      container.innerHTML = clubsCache.map(club => {
+        const hostsHtml = (club.hosts || []).length
+          ? (club.hosts || []).map(h => `
+              <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                <span class="truncate text-slate-700 font-medium">${escapeHtml(h.email)}</span>
+                <button type="button" data-remove-host-club="${escapeHtml(club.id)}" data-remove-host-key="${escapeHtml(h.key)}" class="btn-remove-host text-rose-500 hover:text-rose-700 font-bold shrink-0 px-1">✕</button>
+              </div>
+            `).join('')
+          : '<p class="text-[11px] text-slate-400 italic">No hosts assigned yet (Creator has full access).</p>';
+
+        const isPendingDel = pendingDeleteClubId === club.id;
+        return `
+          <div class="rounded-xl border border-slate-200 p-3 space-y-2.5 bg-white">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(club.name)}</div>
+                <div class="text-[10px] font-mono text-slate-400 truncate">ID: ${escapeHtml(club.id)}</div>
+              </div>
+              ${isPendingDel
+                ? `<div class="flex items-center gap-1 shrink-0">
+                     <button type="button" data-confirm-delete-club="${escapeHtml(club.id)}" class="btn-confirm-delete-club px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Delete</button>
+                     <button type="button" class="btn-cancel-delete-club px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold">No</button>
+                   </div>`
+                : `<button type="button" data-ask-delete-club="${escapeHtml(club.id)}" class="btn-ask-delete-club px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 text-[11px] font-bold shrink-0">Delete</button>`
+              }
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-600">Assigned Host Emails</div>
+              ${hostsHtml}
+            </div>
+            <form data-assign-host-club="${escapeHtml(club.id)}" class="form-assign-host flex gap-1.5">
+              <input type="email" required placeholder="host@gmail.com" class="flex-1 min-w-0 px-2.5 py-1.5 text-base sm:text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button type="submit" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Assign</button>
+            </form>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openManageClubsModal() {
+      if (!isCreatorUser(currentAuthUser)) return;
+      pendingDeleteClubId = null;
+      const modal = document.getElementById('modal-manage-clubs');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      refreshClubsList();
+    }
+
+    function closeManageClubsModal() {
+      const modal = document.getElementById('modal-manage-clubs');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openAccountMenuModal() {
+      const body = document.getElementById('account-menu-body');
+      const modal = document.getElementById('modal-account-menu');
+      if (currentAuthUser) {
+        const creator = isCreatorUser(currentAuthUser);
+        body.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-slate-900 truncate">${escapeHtml(currentAuthUser.displayName || 'Google User')}</span>
+              ${creator ? getRoleBadgeHtml('Creator') : ''}
+            </div>
+            <div class="text-[11px] text-slate-500 truncate">${escapeHtml(currentAuthUser.email || '')}</div>
+            ${selectedClub
+              ? `<div class="pt-1 text-[11px] font-bold text-emerald-700">🏟️ ${escapeHtml(selectedClub.name)} (${escapeHtml(selectedClub.role || 'Member')})</div>`
+              : `<div class="pt-1 text-[11px] font-semibold text-slate-500">Guest session (no club)</div>`
+            }
+          </div>
+          <button id="btn-acct-switch-club" type="button" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition">Switch Club</button>
+          ${creator ? '<button id="btn-acct-manage-clubs" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold transition">⚙️ Manage Clubs &amp; Hosts</button>' : ''}
+          <button id="btn-acct-signout" type="button" class="w-full py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold transition">Sign Out</button>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
+            You are currently in <strong>Guest Mode</strong>. Sign in with Google to access your club and host tools.
+          </div>
+          <button id="btn-acct-signin" type="button" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">Sign In with Google</button>
+        `;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAccountMenuModal() {
+      const modal = document.getElementById('modal-account-menu');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function wireAuthEvents() {
+      document.getElementById('btn-google-signin').addEventListener('click', async () => {
+        const errBox = document.getElementById('auth-error-box');
+        const btn = document.getElementById('btn-google-signin');
+        const lbl = document.getElementById('btn-google-signin-label');
+        errBox.classList.add('hidden');
+        if (!window.vamosFirebase || !window.vamosFirebase.isReady()) {
+          errBox.textContent = 'Firebase is still loading. Please try again in a moment.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        btn.disabled = true;
+        lbl.textContent = 'Signing in...';
+        try {
+          await window.vamosFirebase.signInGoogle();
+        } catch (err) {
+          console.error('Google sign-in error:', err);
+          if (err?.code === 'auth/unauthorized-domain') {
+            errBox.textContent = 'Domain not authorized yet. Add gpvamos.github.io in Firebase Authentication → Settings → Authorized domains.';
+          } else if (err?.code === 'auth/popup-closed-by-user') {
+            errBox.textContent = 'Sign-in cancelled.';
+          } else {
+            errBox.textContent = err?.message || 'Sign-in failed. Please try again.';
+          }
+          errBox.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+          lbl.textContent = 'Continue with Google';
+        }
+      });
+
+      const enterGuestMode = () => {
+        selectedClub = null;
+        authModeChosen = true;
+        forceAuthGateOpen = false;
+        try {
+          localStorage.removeItem(SELECTED_CLUB_STORAGE_KEY);
+          sessionStorage.setItem(GUEST_MODE_STORAGE_KEY, '1');
+        } catch (e) {}
+        renderTabs();
+        showToast('Continuing as Guest.');
+      };
+
+      document.getElementById('btn-continue-guest').addEventListener('click', enterGuestMode);
+      document.getElementById('btn-clubs-continue-guest').addEventListener('click', enterGuestMode);
+
+      document.getElementById('btn-auth-signout').addEventListener('click', async () => {
+        try {
+          if (window.vamosFirebase) await window.vamosFirebase.signOutGoogle();
+          selectedClub = null;
+          authModeChosen = false;
+          localStorage.removeItem(SELECTED_CLUB_STORAGE_KEY);
+          sessionStorage.removeItem(GUEST_MODE_STORAGE_KEY);
+          showToast('Signed out.');
+        } catch (e) {}
+      });
+
+      document.getElementById('auth-clubs-list').addEventListener('click', e => {
+        const btn = e.target.closest('.btn-select-club');
+        if (!btn) return;
+        const clubId = btn.dataset.selectClub;
+        const club = clubsCache.find(c => c.id === clubId);
+        if (!club) return;
+        const role = getUserClubRole(club, currentAuthUser);
+        selectedClub = { id: club.id, name: club.name, role };
+        authModeChosen = true;
+        forceAuthGateOpen = false;
+        try {
+          localStorage.setItem(SELECTED_CLUB_STORAGE_KEY, JSON.stringify(selectedClub));
+          sessionStorage.removeItem(GUEST_MODE_STORAGE_KEY);
+        } catch (err) {}
+        if (state.sessionMeta && state.sessionMeta.initialized) {
+          state.sessionMeta.clubId = selectedClub.id;
+          state.sessionMeta.clubName = selectedClub.name;
+          state.sessionMeta.hostEmail = currentAuthUser?.email?.toLowerCase() || null;
+          saveState();
+        }
+        renderTabs();
+        showToast(`Club selected: ${club.name}`);
+      });
+
+      document.getElementById('btn-open-manage-clubs').addEventListener('click', openManageClubsModal);
+      document.getElementById('btn-close-manage-clubs').addEventListener('click', closeManageClubsModal);
+      document.getElementById('modal-manage-clubs').addEventListener('click', e => {
+        if (e.target.id === 'modal-manage-clubs') closeManageClubsModal();
+      });
+
+      document.getElementById('form-create-club').addEventListener('submit', async e => {
+        e.preventDefault();
+        const input = document.getElementById('input-new-club-name');
+        const name = input.value.trim();
+        if (!name || !window.vamosFirebase) return;
+        try {
+          await window.vamosFirebase.createClub(name);
+          input.value = '';
+          showToast(`Club "${name}" created!`);
+          await refreshClubsList();
+        } catch (err) {
+          clubsErrorMsg = err?.message || 'Failed to create club.';
+          renderManageClubsList();
+        }
+      });
+
+      document.getElementById('manage-clubs-list').addEventListener('submit', async e => {
+        const form = e.target.closest('.form-assign-host');
+        if (!form) return;
+        e.preventDefault();
+        const clubId = form.dataset.assignHostClub;
+        const emailInput = form.querySelector('input[type="email"]');
+        const email = emailInput.value.trim().toLowerCase();
+        if (!clubId || !email || !window.vamosFirebase) return;
+        try {
+          await window.vamosFirebase.assignHostEmail(clubId, email);
+          emailInput.value = '';
+          showToast(`Assigned ${email} as Host.`);
+          await refreshClubsList();
+        } catch (err) {
+          clubsErrorMsg = err?.message || 'Failed to assign host.';
+          renderManageClubsList();
+        }
+      });
+
+      document.getElementById('manage-clubs-list').addEventListener('click', async e => {
+        const rmBtn = e.target.closest('.btn-remove-host');
+        if (rmBtn) {
+          try {
+            await window.vamosFirebase.removeHostEmail(rmBtn.dataset.removeHostClub, rmBtn.dataset.removeHostKey);
+            showToast('Host removed.');
+            await refreshClubsList();
+          } catch (err) {
+            clubsErrorMsg = err?.message || 'Failed to remove host.';
+            renderManageClubsList();
+          }
+          return;
+        }
+        const askDel = e.target.closest('.btn-ask-delete-club');
+        if (askDel) {
+          pendingDeleteClubId = askDel.dataset.askDeleteClub;
+          renderManageClubsList();
+          return;
+        }
+        const cancelDel = e.target.closest('.btn-cancel-delete-club');
+        if (cancelDel) {
+          pendingDeleteClubId = null;
+          renderManageClubsList();
+          return;
+        }
+        const confirmDel = e.target.closest('.btn-confirm-delete-club');
+        if (confirmDel) {
+          const cid = confirmDel.dataset.confirmDeleteClub;
+          try {
+            await window.vamosFirebase.deleteClub(cid);
+            if (selectedClub && selectedClub.id === cid) {
+              selectedClub = null;
+              localStorage.removeItem(SELECTED_CLUB_STORAGE_KEY);
+            }
+            pendingDeleteClubId = null;
+            showToast('Club deleted.');
+            await refreshClubsList();
+          } catch (err) {
+            clubsErrorMsg = err?.message || 'Failed to delete club.';
+            renderManageClubsList();
+          }
+        }
+      });
+
+      document.getElementById('btn-landing-change-mode').addEventListener('click', () => {
+        forceAuthGateOpen = true;
+        renderTabs();
+      });
+
+      document.getElementById('btn-header-account').addEventListener('click', openAccountMenuModal);
+      document.getElementById('btn-close-account-menu').addEventListener('click', closeAccountMenuModal);
+      document.getElementById('modal-account-menu').addEventListener('click', e => {
+        if (e.target.id === 'modal-account-menu') closeAccountMenuModal();
+      });
+
+      document.getElementById('account-menu-body').addEventListener('click', async e => {
+        if (e.target.id === 'btn-acct-switch-club' || e.target.id === 'btn-acct-signin') {
+          closeAccountMenuModal();
+          forceAuthGateOpen = true;
+          renderTabs();
+        } else if (e.target.id === 'btn-acct-manage-clubs') {
+          closeAccountMenuModal();
+          openManageClubsModal();
+        } else if (e.target.id === 'btn-acct-signout') {
+          closeAccountMenuModal();
+          try {
+            if (window.vamosFirebase) await window.vamosFirebase.signOutGoogle();
+            selectedClub = null;
+            localStorage.removeItem(SELECTED_CLUB_STORAGE_KEY);
+            showToast('Signed out.');
+          } catch (err) {}
+        }
+      });
+
+      function bindFirebaseListener() {
+        if (!window.vamosFirebase) return;
+        window.vamosFirebase.onAuthChange((user) => {
+          currentAuthUser = user || null;
+          if (currentAuthUser) {
+            refreshClubsList();
+          } else {
+            clubsCache = [];
+            updateHeaderAccountPill();
+            updateLandingContextBar();
+            renderAuthClubGate();
+          }
+        });
+      }
+
+      if (window.vamosFirebase) {
+        bindFirebaseListener();
+      } else {
+        window.addEventListener('vamos-firebase-ready', bindFirebaseListener, { once: true });
+      }
+    }
+
     // Init
     (async function initApp() {
       const loadedShared = await checkSharedHash();
@@ -6633,6 +7492,7 @@
         }
         syncUrlSessionParam();
       }
+      wireAuthEvents();
       render();
       setInterval(tickTimers, 1000);
       setInterval(pollCoHostSync, 3500);
