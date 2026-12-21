@@ -414,6 +414,57 @@
 
     <!-- TAB 2: LEADERBOARD & HISTORY -->
     <section id="panel-leaderboard" class="hidden space-y-4">
+        <!-- Rankings View Switcher (shown when a Club is selected) -->
+        <div id="rankings-club-switcher" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1" id="rankings-view-toggle">
+            <button type="button" data-rview="session" class="rview-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-xs">This Session</button>
+            <button type="button" data-rview="club" class="rview-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">🏆 Club All-Time</button>
+          </div>
+          <button id="btn-save-session-history" type="button" class="hidden shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+            <span>💾</span>
+            <span id="btn-save-session-history-label">Save to Club History</span>
+          </button>
+        </div>
+
+        <!-- Club All-Time Standings & Past Sessions -->
+        <div id="club-alltime-panel" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="text-sm font-extrabold text-slate-900 truncate">🏟️ <span id="club-alltime-title">Club All-Time Standings</span></h3>
+                <p id="club-alltime-subtitle" class="text-[11px] text-slate-500">Aggregated across saved club sessions</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1" id="club-alltime-sort">
+                  <button type="button" data-csort="wins" class="csort-btn px-2 py-1 rounded-lg text-[11px] font-bold transition bg-white text-slate-900 shadow-xs">Wins</button>
+                  <button type="button" data-csort="winrate" class="csort-btn px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-600">Win %</button>
+                  <button type="button" data-csort="points" class="csort-btn px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-600">Pts</button>
+                </div>
+                <button id="btn-refresh-club-history" type="button" title="Refresh" class="p-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-bold transition">↻</button>
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer select-none">
+              <input id="chk-include-guest-stats" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>Include guest players</span>
+            </label>
+            <div id="club-alltime-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 font-medium"></div>
+            <div id="club-alltime-table" class="overflow-x-auto">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-slate-900">📅 Saved Sessions History</h3>
+              <span id="club-sessions-count" class="text-[11px] font-semibold text-slate-500">0 sessions</span>
+            </div>
+            <div id="club-sessions-list" class="space-y-2">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div id="session-rankings-wrapper" class="space-y-4">
         <!-- Squad Battle Standings -->
         <div id="squad-standings-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -493,6 +544,7 @@
           <div id="history-list" class="space-y-3">
             <!-- Rendered by JS -->
           </div>
+        </div>
         </div>
     </section>
 
@@ -1466,6 +1518,34 @@
     </div>
   </div>
 
+  <!-- Player Performance & Session History Modal -->
+  <div id="modal-player-history" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h3 id="player-hist-title" class="text-base font-extrabold text-slate-900 truncate">Player History</h3>
+            <span id="player-hist-badge"></span>
+          </div>
+          <p id="player-hist-subtitle" class="text-[11px] text-slate-500 truncate"></p>
+        </div>
+        <button id="btn-close-player-history" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3.5">
+        <div id="player-hist-kpis" class="grid grid-cols-4 gap-2 text-center"></div>
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-700">Session Breakdown</h4>
+          <div id="player-hist-sessions" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Quick Account & Club Menu Modal -->
   <div id="modal-account-menu" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xs p-5 space-y-3.5 animate-pop">
@@ -1673,6 +1753,44 @@
       deleteClubRosterMember: async (clubId, memberId) => {
         if (!db || !auth?.currentUser) throw new Error('Sign in required.');
         await remove(ref(db, `clubs/${clubId}/players/${memberId}`));
+      },
+      saveClubHistory: async (clubId, sessionId, payload) => {
+        if (!db || !auth?.currentUser) throw new Error('Sign in required.');
+        const sid = String(sessionId || '').trim();
+        if (!clubId || !sid) throw new Error('Missing club or session ID.');
+        await set(ref(db, `clubs/${clubId}/history/${sid}`), {
+          ...payload,
+          sessionId: sid,
+          savedAt: Date.now(),
+          savedBy: auth.currentUser.email || ''
+        });
+      },
+      loadClubHistory: async (clubId) => {
+        if (!db) throw new Error('Firebase DB is not initialized.');
+        const snap = await get(ref(db, `clubs/${clubId}/history`));
+        if (!snap.exists()) return [];
+        const raw = snap.val() || {};
+        return Object.keys(raw).map((id) => {
+          const item = raw[id] || {};
+          return {
+            sessionId: id,
+            title: item.title || 'Club Session',
+            location: item.location || '',
+            date: item.date || '',
+            time: item.time || '',
+            format: item.format || '',
+            scoringMode: item.scoringMode || 'total',
+            targetPoints: Number(item.targetPoints) || 0,
+            roundsCount: Number(item.roundsCount) || 0,
+            savedAt: Number(item.savedAt) || 0,
+            savedBy: item.savedBy || '',
+            players: item.players && typeof item.players === 'object' ? item.players : {}
+          };
+        }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.savedAt - a.savedAt));
+      },
+      deleteClubHistory: async (clubId, sessionId) => {
+        if (!db || !auth?.currentUser) throw new Error('Sign in required.');
+        await remove(ref(db, `clubs/${clubId}/history/${sessionId}`));
       }
     };
     window.dispatchEvent(new CustomEvent('vamos-firebase-ready'));
@@ -5500,6 +5618,7 @@
       renderWhitelistPairs();
       renderBlacklistPairs();
       renderNeverFightPairs();
+      renderRankingsClubView();
       renderClubRosterCard();
       renderPlayers();
       renderSettings();
@@ -6747,7 +6866,11 @@
       state.activeTab = 'leaderboard';
       saveState();
       render();
-      showToast('Match finished! Fair compensation points applied.');
+      if (selectedClub && canManageClubRoster(selectedClub.id)) {
+        saveCurrentSessionToClubHistory(true);
+      } else {
+        showToast('Match finished! Fair compensation points applied.');
+      }
     });
 
     const modalReset = document.getElementById('modal-reset');
@@ -7711,6 +7834,13 @@
       if (activeRosterClubId === clubId) renderClubRosterModal();
       try {
         clubRosterByClub[clubId] = await window.vamosFirebase.loadClubRoster(clubId);
+        if (!clubHistoryByClub[clubId]) {
+          window.vamosFirebase.loadClubHistory(clubId).then(list => {
+            clubHistoryByClub[clubId] = list;
+            renderRankingsClubView();
+            if (activeRosterClubId === clubId) renderClubRosterModal();
+          }).catch(() => {});
+        }
       } catch (err) {
         console.error('Failed to load club roster:', err);
         rosterErrorMsg = err?.code === 'PERMISSION_DENIED'
@@ -7873,8 +8003,15 @@
               </div>
               ${hasDistinctNick ? `<div class="text-[10px] text-slate-500">Full name: ${escapeHtml(m.name)}</div>` : ''}
               ${m.email ? `<div class="text-[10px] text-slate-400 truncate">${escapeHtml(m.email)}</div>` : ''}
+              ${(() => {
+                const st = getMemberCareerStats(clubId, m.id);
+                if (!st || !st.sessions) return '<div class="text-[10px] text-slate-400 mt-0.5">No saved sessions yet</div>';
+                const wr = st.decided > 0 ? Math.round((st.wins / st.decided) * 100) : 0;
+                return `<div class="text-[10px] font-semibold text-emerald-700 mt-0.5">${st.sessions}S · ${st.played}M · ${st.wins}W-${st.ties}T-${st.losses}L (${wr}%) · ${st.points} pts</div>`;
+              })()}
             </div>
             <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-roster-stats="${escapeHtml(m.id)}" class="btn-roster-stats px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">Stats</button>
               ${inActiveSession
                 ? `<button type="button" data-roster-add-session="${escapeHtml(m.id)}" ${added ? 'disabled' : ''} class="btn-roster-add-session px-2 py-1 rounded-lg text-[10px] font-bold transition ${added ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">${added ? 'Added' : '+ Session'}</button>`
                 : ''
@@ -7950,6 +8087,12 @@
         if (!clubId) return;
         const members = clubRosterByClub[clubId] || [];
 
+        const statsBtn = e.target.closest('.btn-roster-stats');
+        if (statsBtn) {
+          openPlayerHistoryModal(clubId, statsBtn.dataset.rosterStats);
+          return;
+        }
+
         const addSessBtn = e.target.closest('.btn-roster-add-session');
         if (addSessBtn) {
           const member = members.find(m => m.id === addSessBtn.dataset.rosterAddSession);
@@ -8007,6 +8150,457 @@
       });
     }
 
+    // =========================================================================
+    // CLUB SESSION HISTORY & ALL-TIME PLAYER PERFORMANCE
+    // =========================================================================
+    let clubHistoryByClub = {}; // { [clubId]: Array<session> }
+    let historyLoading = false;
+    let historyErrorMsg = '';
+    let rankingsViewMode = 'session'; // 'session' | 'club'
+    let clubAllTimeSort = 'wins'; // 'wins' | 'winrate' | 'points'
+    let includeGuestStats = false;
+    let pendingDeleteHistoryId = null;
+
+    function buildSessionHistoryPayload() {
+      recalculateStats();
+      const meta = state.sessionMeta || {};
+      const playersMap = {};
+      state.players.forEach(p => {
+        const played = Number(p.played) || 0;
+        const wins = Number(p.wins) || 0;
+        const ties = Number(p.ties) || 0;
+        const losses = Number(p.losses) || 0;
+        const points = Number(p.points) || 0;
+        const bonusPoints = Number(p.bonusPoints) || 0;
+        if (played === 0 && points === 0 && bonusPoints === 0) return;
+        const isGuest = !p.rosterId;
+        const slug = String(p.name || 'player').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || p.id;
+        const key = p.rosterId ? String(p.rosterId) : `guest_${slug}`;
+        playersMap[key] = {
+          name: String(p.name || '').trim(),
+          rosterId: p.rosterId ? String(p.rosterId) : null,
+          isGuest,
+          gender: p.gender === 'F' ? 'F' : 'M',
+          played,
+          wins,
+          ties,
+          losses,
+          points,
+          bonusPoints
+        };
+      });
+      return {
+        title: meta.title || 'Club Session',
+        location: meta.location || '',
+        date: meta.date || new Date().toISOString().slice(0, 10),
+        time: meta.time || '',
+        format: state.format || 'americano',
+        scoringMode: state.scoringMode || 'total',
+        targetPoints: Number(state.targetPoints) || 0,
+        roundsCount: (state.rounds || []).length,
+        players: playersMap
+      };
+    }
+
+    async function saveCurrentSessionToClubHistory(fromFinish = false) {
+      if (!selectedClub || !window.vamosFirebase || !window.vamosFirebase.isReady()) return;
+      if (!canManageClubRoster(selectedClub.id)) {
+        showToast('Only Creator or assigned Hosts can save club history.');
+        return;
+      }
+      const btn = document.getElementById('btn-save-session-history');
+      const lbl = document.getElementById('btn-save-session-history-label');
+      const payload = buildSessionHistoryPayload();
+      if (!Object.keys(payload.players).length) {
+        showToast(fromFinish ? 'Match finished! (No scored matches to save to club history.)' : 'No scored matches yet to save.');
+        return;
+      }
+      const sid = ensureSessionId();
+      if (btn) btn.disabled = true;
+      if (lbl) lbl.textContent = 'Saving...';
+      try {
+        await window.vamosFirebase.saveClubHistory(selectedClub.id, sid, payload);
+        await refreshClubHistory(selectedClub.id);
+        showToast(fromFinish
+          ? `Match finished & saved to ${selectedClub.name} history!`
+          : `Saved to ${selectedClub.name} history!`);
+      } catch (err) {
+        console.error('Failed to save session history:', err);
+        showToast(err?.code === 'PERMISSION_DENIED'
+          ? 'Permission denied saving club history.'
+          : 'Could not save session to club history.');
+      } finally {
+        if (btn) btn.disabled = false;
+        if (lbl) lbl.textContent = 'Save to Club History';
+      }
+    }
+
+    async function refreshClubHistory(clubId) {
+      if (!clubId || !window.vamosFirebase || !window.vamosFirebase.isReady()) return;
+      historyLoading = true;
+      historyErrorMsg = '';
+      renderRankingsClubView();
+      try {
+        clubHistoryByClub[clubId] = await window.vamosFirebase.loadClubHistory(clubId);
+      } catch (err) {
+        console.error('Failed to load club history:', err);
+        historyErrorMsg = err?.code === 'PERMISSION_DENIED'
+          ? 'Permission denied loading history. Check Firebase Realtime Database Rules.'
+          : (err?.message || 'Could not load club history.');
+      } finally {
+        historyLoading = false;
+        renderRankingsClubView();
+        if (activeRosterClubId === clubId) renderClubRosterModal();
+      }
+    }
+
+    function computeClubStandings(clubId, includeGuests = false) {
+      const sessions = clubHistoryByClub[clubId] || [];
+      const roster = clubRosterByClub[clubId] || [];
+      const rosterMap = {};
+      roster.forEach(m => { rosterMap[m.id] = m; });
+
+      const agg = {};
+      sessions.forEach(sess => {
+        const players = sess.players || {};
+        Object.entries(players).forEach(([key, entry]) => {
+          if (!entry) return;
+          const isGuest = Boolean(entry.isGuest || !entry.rosterId);
+          if (isGuest && !includeGuests) return;
+          if (!agg[key]) {
+            const rosterMem = entry.rosterId ? rosterMap[entry.rosterId] : null;
+            agg[key] = {
+              key,
+              rosterId: entry.rosterId || null,
+              isGuest,
+              name: rosterMem ? (rosterMem.nickname || rosterMem.name) : (entry.name || key),
+              gender: rosterMem ? rosterMem.gender : (entry.gender === 'F' ? 'F' : 'M'),
+              email: rosterMem ? rosterMem.email : '',
+              sessions: 0,
+              played: 0,
+              wins: 0,
+              ties: 0,
+              losses: 0,
+              points: 0,
+              decided: 0,
+              history: []
+            };
+          }
+          const rec = agg[key];
+          rec.sessions += 1;
+          rec.played += Number(entry.played) || 0;
+          rec.wins += Number(entry.wins) || 0;
+          rec.ties += Number(entry.ties) || 0;
+          rec.losses += Number(entry.losses) || 0;
+          rec.points += Number(entry.points) || 0;
+          rec.decided += (Number(entry.wins) || 0) + (Number(entry.ties) || 0) + (Number(entry.losses) || 0);
+          rec.history.push({
+            sessionId: sess.sessionId,
+            title: sess.title,
+            date: sess.date,
+            format: sess.format,
+            played: Number(entry.played) || 0,
+            wins: Number(entry.wins) || 0,
+            ties: Number(entry.ties) || 0,
+            losses: Number(entry.losses) || 0,
+            points: Number(entry.points) || 0
+          });
+        });
+      });
+
+      return Object.values(agg);
+    }
+
+    function getMemberCareerStats(clubId, memberId) {
+      if (!clubId || !memberId) return null;
+      const list = computeClubStandings(clubId, true);
+      return list.find(r => r.key === memberId || r.rosterId === memberId) || null;
+    }
+
+    function renderRankingsClubView() {
+      const switcher = document.getElementById('rankings-club-switcher');
+      const clubPanel = document.getElementById('club-alltime-panel');
+      const sessionWrap = document.getElementById('session-rankings-wrapper');
+      const saveBtn = document.getElementById('btn-save-session-history');
+      if (!switcher || !clubPanel || !sessionWrap) return;
+
+      const showClubUI = Boolean(selectedClub && !isSharedView && !isCoHostDevice);
+      switcher.classList.toggle('hidden', !showClubUI);
+      if (!showClubUI) {
+        rankingsViewMode = 'session';
+        clubPanel.classList.add('hidden');
+        sessionWrap.classList.remove('hidden');
+        return;
+      }
+
+      const canEdit = canManageClubRoster(selectedClub.id);
+      if (saveBtn) {
+        saveBtn.classList.toggle('hidden', !canEdit || rankingsViewMode !== 'session');
+      }
+
+      document.querySelectorAll('.rview-btn').forEach(btn => {
+        const active = btn.dataset.rview === rankingsViewMode;
+        btn.className = active
+          ? 'rview-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white text-slate-900 shadow-xs'
+          : 'rview-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+      });
+
+      document.querySelectorAll('.csort-btn').forEach(btn => {
+        const active = btn.dataset.csort === clubAllTimeSort;
+        btn.className = active
+          ? 'csort-btn px-2 py-1 rounded-lg text-[11px] font-bold transition bg-white text-slate-900 shadow-xs'
+          : 'csort-btn px-2 py-1 rounded-lg text-[11px] font-bold transition text-slate-600';
+      });
+
+      clubPanel.classList.toggle('hidden', rankingsViewMode !== 'club');
+      sessionWrap.classList.toggle('hidden', rankingsViewMode === 'club');
+      if (rankingsViewMode !== 'club') return;
+
+      document.getElementById('club-alltime-title').textContent = `${selectedClub.name} — All-Time`;
+      const errBox = document.getElementById('club-alltime-error');
+      if (historyErrorMsg) {
+        errBox.textContent = historyErrorMsg;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+
+      const sessions = clubHistoryByClub[selectedClub.id] || [];
+      document.getElementById('club-alltime-subtitle').textContent = `${sessions.length} saved session${sessions.length === 1 ? '' : 's'} · Tap a player for match history`;
+      document.getElementById('club-sessions-count').textContent = `${sessions.length} session${sessions.length === 1 ? '' : 's'}`;
+
+      const tableEl = document.getElementById('club-alltime-table');
+      const listEl = document.getElementById('club-sessions-list');
+
+      if (historyLoading && !sessions.length) {
+        tableEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Loading club history...</div>';
+        listEl.innerHTML = '';
+        return;
+      }
+
+      const rows = computeClubStandings(selectedClub.id, includeGuestStats);
+      rows.sort((a, b) => {
+        const wrA = a.decided > 0 ? a.wins / a.decided : 0;
+        const wrB = b.decided > 0 ? b.wins / b.decided : 0;
+        if (clubAllTimeSort === 'winrate') {
+          if (wrB !== wrA) return wrB - wrA;
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          return b.points - a.points;
+        }
+        if (clubAllTimeSort === 'points') {
+          if (b.points !== a.points) return b.points - a.points;
+          return b.wins - a.wins;
+        }
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        if (wrB !== wrA) return wrB - wrA;
+        return b.points - a.points;
+      });
+
+      if (!rows.length) {
+        tableEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">No saved club stats yet. Finish a match or tap <strong>Save to Club History</strong> to record results.</div>';
+      } else {
+        tableEl.innerHTML = `
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-[11px]">
+                <th class="py-2 pr-2 font-bold">#</th>
+                <th class="py-2 pr-2 font-bold">Player</th>
+                <th class="py-2 px-1.5 font-bold text-center">S</th>
+                <th class="py-2 px-1.5 font-bold text-center">W-T-L</th>
+                <th class="py-2 px-1.5 font-bold text-center">Win%</th>
+                <th class="py-2 pl-1.5 font-bold text-right">Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r, i) => {
+                const wr = r.decided > 0 ? Math.round((r.wins / r.decided) * 100) : 0;
+                const roleTag = r.email ? getMemberRoleBadgeForClub({ email: r.email }, selectedClub.id) : '';
+                return `
+                  <tr data-open-player-hist="${escapeHtml(r.key)}" class="row-player-hist border-b border-slate-100 hover:bg-emerald-50/50 cursor-pointer transition">
+                    <td class="py-2.5 pr-2 font-bold text-slate-500">${i + 1}</td>
+                    <td class="py-2.5 pr-2">
+                      <div class="flex items-center gap-1 flex-wrap">
+                        <span class="font-extrabold text-slate-900">${escapeHtml(r.name)}</span>
+                        ${r.isGuest ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-500">Guest</span>' : ''}
+                        ${roleTag}
+                      </div>
+                    </td>
+                    <td class="py-2.5 px-1.5 text-center font-semibold text-slate-600">${r.sessions}</td>
+                    <td class="py-2.5 px-1.5 text-center font-mono text-[11px] font-bold text-slate-700">${r.wins}-${r.ties}-${r.losses}</td>
+                    <td class="py-2.5 px-1.5 text-center font-bold ${wr >= 50 ? 'text-emerald-700' : 'text-slate-600'}">${wr}%</td>
+                    <td class="py-2.5 pl-1.5 text-right font-extrabold text-slate-900">${r.points}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      if (!sessions.length) {
+        listEl.innerHTML = '<div class="py-4 text-center text-xs text-slate-400">No saved sessions yet.</div>';
+      } else {
+        listEl.innerHTML = sessions.map(sess => {
+          const pCount = Object.keys(sess.players || {}).length;
+          const isPendingDel = pendingDeleteHistoryId === sess.sessionId;
+          return `
+            <div class="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2 bg-slate-50/50">
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(sess.title)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${escapeHtml(sess.date || '—')} · ${escapeHtml(String(sess.format || '').replace(/_/g, ' '))} · ${pCount} players</div>
+              </div>
+              ${canEdit ? (isPendingDel
+                ? `<div class="flex items-center gap-1 shrink-0">
+                     <button type="button" data-confirm-del-hist="${escapeHtml(sess.sessionId)}" class="btn-confirm-del-hist px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Del</button>
+                     <button type="button" class="btn-cancel-del-hist px-2 py-1 rounded-lg bg-slate-200 text-slate-700 text-[10px] font-bold">No</button>
+                   </div>`
+                : `<button type="button" data-ask-del-hist="${escapeHtml(sess.sessionId)}" class="btn-ask-del-hist px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 text-[11px] font-bold shrink-0">Delete</button>`
+              ) : ''}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function openPlayerHistoryModal(clubId, playerKey) {
+      const list = computeClubStandings(clubId, true);
+      const rec = list.find(r => r.key === playerKey || r.rosterId === playerKey);
+      const rosterMem = (clubRosterByClub[clubId] || []).find(m => m.id === playerKey);
+      const name = rec ? rec.name : (rosterMem ? (rosterMem.nickname || rosterMem.name) : 'Player');
+      const email = rec ? rec.email : (rosterMem ? rosterMem.email : '');
+      const sessions = rec ? rec.sessions : 0;
+      const wins = rec ? rec.wins : 0;
+      const ties = rec ? rec.ties : 0;
+      const losses = rec ? rec.losses : 0;
+      const points = rec ? rec.points : 0;
+      const decided = rec ? rec.decided : 0;
+      const wr = decided > 0 ? Math.round((wins / decided) * 100) : 0;
+
+      document.getElementById('player-hist-title').textContent = name;
+      document.getElementById('player-hist-badge').innerHTML = email ? getMemberRoleBadgeForClub({ email }, clubId) : (rec?.isGuest ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-slate-100 text-slate-500">Guest</span>' : '');
+      const club = getClubById(clubId);
+      document.getElementById('player-hist-subtitle').textContent = club ? `${club.name} · Career Stats` : 'Career Stats';
+
+      document.getElementById('player-hist-kpis').innerHTML = `
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-2">
+          <div class="text-sm font-extrabold text-slate-900">${sessions}</div>
+          <div class="text-[10px] text-slate-500 font-semibold">Sessions</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-2">
+          <div class="text-sm font-extrabold text-slate-900">${wins}-${ties}-${losses}</div>
+          <div class="text-[10px] text-slate-500 font-semibold">W-T-L</div>
+        </div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2">
+          <div class="text-sm font-extrabold text-emerald-700">${wr}%</div>
+          <div class="text-[10px] text-emerald-700 font-semibold">Win Rate</div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-2">
+          <div class="text-sm font-extrabold text-slate-900">${points}</div>
+          <div class="text-[10px] text-slate-500 font-semibold">Points</div>
+        </div>
+      `;
+
+      const sessEl = document.getElementById('player-hist-sessions');
+      if (!rec || !rec.history.length) {
+        sessEl.innerHTML = '<div class="py-5 text-center text-xs text-slate-400">No saved sessions recorded for this player yet.</div>';
+      } else {
+        sessEl.innerHTML = rec.history.map(h => `
+          <div class="rounded-xl border border-slate-200 p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 truncate">${escapeHtml(h.title)}</div>
+              <div class="text-[10px] text-slate-500">${escapeHtml(h.date || '—')} · ${escapeHtml(String(h.format || '').replace(/_/g, ' '))}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-mono font-bold text-slate-800">${h.wins}W-${h.ties}T-${h.losses}L</div>
+              <div class="text-[10px] font-semibold text-emerald-700">${h.points} pts</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const modal = document.getElementById('modal-player-history');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePlayerHistoryModal() {
+      const modal = document.getElementById('modal-player-history');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function wireClubHistoryEvents() {
+      document.getElementById('rankings-view-toggle').addEventListener('click', e => {
+        const btn = e.target.closest('.rview-btn');
+        if (!btn) return;
+        rankingsViewMode = btn.dataset.rview === 'club' ? 'club' : 'session';
+        if (rankingsViewMode === 'club' && selectedClub) {
+          refreshClubHistory(selectedClub.id);
+        }
+        renderRankingsClubView();
+      });
+
+      document.getElementById('club-alltime-sort').addEventListener('click', e => {
+        const btn = e.target.closest('.csort-btn');
+        if (!btn) return;
+        clubAllTimeSort = btn.dataset.csort || 'wins';
+        renderRankingsClubView();
+      });
+
+      document.getElementById('chk-include-guest-stats').addEventListener('change', e => {
+        includeGuestStats = Boolean(e.target.checked);
+        renderRankingsClubView();
+      });
+
+      document.getElementById('btn-refresh-club-history').addEventListener('click', () => {
+        if (selectedClub) refreshClubHistory(selectedClub.id);
+      });
+
+      document.getElementById('btn-save-session-history').addEventListener('click', () => {
+        saveCurrentSessionToClubHistory(false);
+      });
+
+      document.getElementById('club-alltime-table').addEventListener('click', e => {
+        const row = e.target.closest('.row-player-hist');
+        if (!row || !selectedClub) return;
+        openPlayerHistoryModal(selectedClub.id, row.dataset.openPlayerHist);
+      });
+
+      document.getElementById('club-sessions-list').addEventListener('click', async e => {
+        if (!selectedClub) return;
+        const askDel = e.target.closest('.btn-ask-del-hist');
+        if (askDel) {
+          pendingDeleteHistoryId = askDel.dataset.askDelHist;
+          renderRankingsClubView();
+          return;
+        }
+        const cancelDel = e.target.closest('.btn-cancel-del-hist');
+        if (cancelDel) {
+          pendingDeleteHistoryId = null;
+          renderRankingsClubView();
+          return;
+        }
+        const confirmDel = e.target.closest('.btn-confirm-del-hist');
+        if (confirmDel) {
+          const sid = confirmDel.dataset.confirmDelHist;
+          try {
+            await window.vamosFirebase.deleteClubHistory(selectedClub.id, sid);
+            pendingDeleteHistoryId = null;
+            showToast('Session removed from club history.');
+            await refreshClubHistory(selectedClub.id);
+          } catch (err) {
+            historyErrorMsg = err?.message || 'Failed to delete session.';
+            renderRankingsClubView();
+          }
+        }
+      });
+
+      document.getElementById('btn-close-player-history').addEventListener('click', closePlayerHistoryModal);
+      document.getElementById('modal-player-history').addEventListener('click', e => {
+        if (e.target.id === 'modal-player-history') closePlayerHistoryModal();
+      });
+    }
+
     // Init
     (async function initApp() {
       const loadedShared = await checkSharedHash();
@@ -8026,6 +8620,7 @@
       }
       wireAuthEvents();
       wireClubRosterEvents();
+      wireClubHistoryEvents();
       render();
       setInterval(tickTimers, 1000);
       setInterval(pollCoHostSync, 3500);
