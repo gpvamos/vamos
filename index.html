@@ -498,6 +498,26 @@
 
     <!-- TAB 3: PLAYERS (Players & Fixed Pairs) -->
     <section id="panel-players" class="hidden space-y-4">
+      <!-- Club Roster Card (shown when a Club is selected) -->
+      <div id="club-roster-card" class="hidden bg-white rounded-2xl border border-emerald-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h2 class="text-sm font-extrabold text-slate-900 truncate">🏟️ <span id="club-roster-card-title">Club Roster</span></h2>
+              <span id="club-roster-role-badge"></span>
+            </div>
+            <p id="club-roster-card-sub" class="text-[11px] text-slate-500">Tap members to add to today&apos;s session without typos</p>
+          </div>
+          <button id="btn-open-club-roster" type="button" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            <span>👥</span>
+            <span id="btn-open-club-roster-label">Manage Roster</span>
+          </button>
+        </div>
+        <div id="club-roster-quick-picks" class="flex flex-wrap gap-1.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-4">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -1387,6 +1407,65 @@
     </div>
   </div>
 
+  <!-- Club Roster Modal (Creator & Host can edit; Member can view) -->
+  <div id="modal-club-roster" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h3 id="roster-modal-title" class="text-base font-extrabold text-slate-900 truncate">Club Roster</h3>
+            <span id="roster-modal-role-badge"></span>
+          </div>
+          <p id="roster-modal-subtitle" class="text-[11px] text-slate-500">Saved club members · Creator &amp; Host can manage</p>
+        </div>
+        <button id="btn-close-club-roster" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3.5">
+        <!-- Add / Edit Member Form (hidden for Member view-only) -->
+        <form id="form-roster-member" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="roster-form-title" class="text-xs font-extrabold text-slate-800">Add Club Member</span>
+            <button id="btn-roster-cancel-edit" type="button" class="hidden text-[11px] font-bold text-slate-500 hover:text-slate-800">Cancel Edit</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="input-roster-name" type="text" required placeholder="Full name (e.g. Budi)" class="px-2.5 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="input-roster-nickname" type="text" placeholder="Display / Initial (e.g. Budi S.)" class="px-2.5 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="flex gap-2">
+            <select id="select-roster-gender" class="px-2.5 py-2 text-base sm:text-xs font-bold rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 shrink-0">
+              <option value="M">M</option>
+              <option value="F">F</option>
+            </select>
+            <input id="input-roster-email" type="email" placeholder="Email (optional, links Host badge)" class="flex-1 min-w-0 px-2.5 py-2 text-base sm:text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <button id="btn-roster-submit" type="submit" class="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+            + Add Member
+          </button>
+        </form>
+
+        <div id="roster-readonly-note" class="hidden rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+          View-only mode. Only the <strong>Creator</strong> and assigned <strong>Hosts</strong> can edit this club&apos;s roster.
+        </div>
+
+        <div id="roster-error-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700 font-medium"></div>
+
+        <!-- Search -->
+        <input id="input-roster-search" type="search" placeholder="Search members..." class="w-full px-3 py-2 text-base sm:text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+
+        <!-- Members List -->
+        <div id="roster-members-list" class="space-y-2">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Quick Account & Club Menu Modal -->
   <div id="modal-account-menu" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xs p-5 space-y-3.5 animate-pop">
@@ -1511,7 +1590,8 @@
           const hostsObj = item.hosts && typeof item.hosts === 'object' ? item.hosts : {};
           const hosts = Object.entries(hostsObj).map(([key, val]) => ({
             key,
-            email: (val && typeof val === 'object' && val.email) ? String(val.email) : key.replace(/,/g, '.')
+            email: (val && typeof val === 'object' && val.email) ? String(val.email) : key.replace(/,/g, '.'),
+            name: (val && typeof val === 'object' && val.name) ? String(val.name).trim() : ''
           }));
           return {
             id,
@@ -1535,12 +1615,14 @@
         if (!db || !auth?.currentUser) throw new Error('Sign in required.');
         await remove(ref(db, `clubs/${clubId}`));
       },
-      assignHostEmail: async (clubId, email) => {
+      assignHostEmail: async (clubId, email, name) => {
         if (!db || !auth?.currentUser) throw new Error('Sign in required.');
         const cleanEmail = String(email || '').trim().toLowerCase();
         if (!cleanEmail || !cleanEmail.includes('@')) throw new Error('Enter a valid email address.');
+        const cleanName = String(name || '').trim();
         const key = sanitizeEmailKey(cleanEmail);
         await set(ref(db, `clubs/${clubId}/hosts/${key}`), {
+          name: cleanName,
           email: cleanEmail,
           assignedAt: Date.now(),
           assignedBy: auth.currentUser.email || ''
@@ -1549,6 +1631,48 @@
       removeHostEmail: async (clubId, emailKey) => {
         if (!db || !auth?.currentUser) throw new Error('Sign in required.');
         await remove(ref(db, `clubs/${clubId}/hosts/${emailKey}`));
+      },
+      loadClubRoster: async (clubId) => {
+        if (!db) throw new Error('Firebase DB is not initialized.');
+        const snap = await get(ref(db, `clubs/${clubId}/players`));
+        if (!snap.exists()) return [];
+        const raw = snap.val() || {};
+        return Object.keys(raw).map((id) => {
+          const m = raw[id] || {};
+          return {
+            id,
+            name: String(m.name || '').trim(),
+            nickname: String(m.nickname || '').trim(),
+            gender: m.gender === 'F' ? 'F' : 'M',
+            email: String(m.email || '').trim().toLowerCase(),
+            createdAt: m.createdAt || 0,
+            updatedAt: m.updatedAt || 0
+          };
+        }).sort((a, b) => (a.nickname || a.name).localeCompare(b.nickname || b.name));
+      },
+      saveClubRosterMember: async (clubId, memberId, data) => {
+        if (!db || !auth?.currentUser) throw new Error('Sign in required.');
+        const id = memberId || `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        const payload = {
+          name: String(data.name || '').trim(),
+          nickname: String(data.nickname || '').trim(),
+          gender: data.gender === 'F' ? 'F' : 'M',
+          email: String(data.email || '').trim().toLowerCase(),
+          updatedAt: Date.now(),
+          updatedBy: auth.currentUser.email || ''
+        };
+        if (!memberId) {
+          payload.createdAt = Date.now();
+          payload.createdBy = auth.currentUser.email || '';
+        } else if (data.createdAt) {
+          payload.createdAt = data.createdAt;
+        }
+        await set(ref(db, `clubs/${clubId}/players/${id}`), payload);
+        return id;
+      },
+      deleteClubRosterMember: async (clubId, memberId) => {
+        if (!db || !auth?.currentUser) throw new Error('Sign in required.');
+        await remove(ref(db, `clubs/${clubId}/players/${memberId}`));
       }
     };
     window.dispatchEvent(new CustomEvent('vamos-firebase-ready'));
@@ -5376,6 +5500,7 @@
       renderWhitelistPairs();
       renderBlacklistPairs();
       renderNeverFightPairs();
+      renderClubRosterCard();
       renderPlayers();
       renderSettings();
       renderTabs();
@@ -7168,7 +7293,13 @@
         const hostsHtml = (club.hosts || []).length
           ? (club.hosts || []).map(h => `
               <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-                <span class="truncate text-slate-700 font-medium">${escapeHtml(h.email)}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="truncate text-slate-900 font-bold">${escapeHtml(h.name || h.email)}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">Host</span>
+                  </div>
+                  ${h.name ? `<div class="text-[10px] text-slate-500 truncate">${escapeHtml(h.email)}</div>` : ''}
+                </div>
                 <button type="button" data-remove-host-club="${escapeHtml(club.id)}" data-remove-host-key="${escapeHtml(h.key)}" class="btn-remove-host text-rose-500 hover:text-rose-700 font-bold shrink-0 px-1">✕</button>
               </div>
             `).join('')
@@ -7182,21 +7313,25 @@
                 <div class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(club.name)}</div>
                 <div class="text-[10px] font-mono text-slate-400 truncate">ID: ${escapeHtml(club.id)}</div>
               </div>
-              ${isPendingDel
-                ? `<div class="flex items-center gap-1 shrink-0">
-                     <button type="button" data-confirm-delete-club="${escapeHtml(club.id)}" class="btn-confirm-delete-club px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Delete</button>
-                     <button type="button" class="btn-cancel-delete-club px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold">No</button>
-                   </div>`
-                : `<button type="button" data-ask-delete-club="${escapeHtml(club.id)}" class="btn-ask-delete-club px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 text-[11px] font-bold shrink-0">Delete</button>`
-              }
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-open-club-roster="${escapeHtml(club.id)}" class="btn-manage-open-roster px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold">👥 Roster</button>
+                ${isPendingDel
+                  ? `<button type="button" data-confirm-delete-club="${escapeHtml(club.id)}" class="btn-confirm-delete-club px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Delete</button>
+                     <button type="button" class="btn-cancel-delete-club px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold">No</button>`
+                  : `<button type="button" data-ask-delete-club="${escapeHtml(club.id)}" class="btn-ask-delete-club px-2 py-1 rounded-lg text-rose-500 hover:bg-rose-50 text-[11px] font-bold">Delete</button>`
+                }
+              </div>
             </div>
             <div class="space-y-1.5">
-              <div class="text-[11px] font-bold text-slate-600">Assigned Host Emails</div>
+              <div class="text-[11px] font-bold text-slate-600">Assigned Hosts</div>
               ${hostsHtml}
             </div>
-            <form data-assign-host-club="${escapeHtml(club.id)}" class="form-assign-host flex gap-1.5">
-              <input type="email" required placeholder="host@gmail.com" class="flex-1 min-w-0 px-2.5 py-1.5 text-base sm:text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              <button type="submit" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Assign</button>
+            <form data-assign-host-club="${escapeHtml(club.id)}" class="form-assign-host space-y-1.5">
+              <input type="text" name="hostName" required placeholder="Host name (e.g. Budi)" class="w-full px-2.5 py-1.5 text-base sm:text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <div class="flex gap-1.5">
+                <input type="email" name="hostEmail" required placeholder="host@gmail.com" class="flex-1 min-w-0 px-2.5 py-1.5 text-base sm:text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <button type="submit" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Assign</button>
+              </div>
             </form>
           </div>
         `;
@@ -7235,6 +7370,7 @@
               : `<div class="pt-1 text-[11px] font-semibold text-slate-500">Guest session (no club)</div>`
             }
           </div>
+          ${selectedClub ? '<button id="btn-acct-open-roster" type="button" class="w-full py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold transition">👥 Club Roster</button>' : ''}
           <button id="btn-acct-switch-club" type="button" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition">Switch Club</button>
           ${creator ? '<button id="btn-acct-manage-clubs" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold transition">⚙️ Manage Clubs &amp; Hosts</button>' : ''}
           <button id="btn-acct-signout" type="button" class="w-full py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold transition">Sign Out</button>
@@ -7334,6 +7470,7 @@
           state.sessionMeta.hostEmail = currentAuthUser?.email?.toLowerCase() || null;
           saveState();
         }
+        refreshClubRoster(club.id);
         renderTabs();
         showToast(`Club selected: ${club.name}`);
       });
@@ -7365,13 +7502,16 @@
         if (!form) return;
         e.preventDefault();
         const clubId = form.dataset.assignHostClub;
-        const emailInput = form.querySelector('input[type="email"]');
+        const nameInput = form.querySelector('input[name="hostName"]');
+        const emailInput = form.querySelector('input[name="hostEmail"]');
+        const hostName = nameInput ? nameInput.value.trim() : '';
         const email = emailInput.value.trim().toLowerCase();
         if (!clubId || !email || !window.vamosFirebase) return;
         try {
-          await window.vamosFirebase.assignHostEmail(clubId, email);
+          await window.vamosFirebase.assignHostEmail(clubId, email, hostName);
+          if (nameInput) nameInput.value = '';
           emailInput.value = '';
-          showToast(`Assigned ${email} as Host.`);
+          showToast(`Assigned ${hostName || email} as Host.`);
           await refreshClubsList();
         } catch (err) {
           clubsErrorMsg = err?.message || 'Failed to assign host.';
@@ -7380,6 +7520,11 @@
       });
 
       document.getElementById('manage-clubs-list').addEventListener('click', async e => {
+        const rosterBtn = e.target.closest('.btn-manage-open-roster');
+        if (rosterBtn) {
+          openClubRosterModal(rosterBtn.dataset.openClubRoster);
+          return;
+        }
         const rmBtn = e.target.closest('.btn-remove-host');
         if (rmBtn) {
           try {
@@ -7435,7 +7580,10 @@
       });
 
       document.getElementById('account-menu-body').addEventListener('click', async e => {
-        if (e.target.id === 'btn-acct-switch-club' || e.target.id === 'btn-acct-signin') {
+        if (e.target.id === 'btn-acct-open-roster' && selectedClub) {
+          closeAccountMenuModal();
+          openClubRosterModal(selectedClub.id);
+        } else if (e.target.id === 'btn-acct-switch-club' || e.target.id === 'btn-acct-signin') {
           closeAccountMenuModal();
           forceAuthGateOpen = true;
           renderTabs();
@@ -7459,6 +7607,7 @@
           currentAuthUser = user || null;
           if (currentAuthUser) {
             refreshClubsList();
+            if (selectedClub && selectedClub.id) refreshClubRoster(selectedClub.id);
           } else {
             clubsCache = [];
             updateHeaderAccountPill();
@@ -7473,6 +7622,389 @@
       } else {
         window.addEventListener('vamos-firebase-ready', bindFirebaseListener, { once: true });
       }
+    }
+
+    // =========================================================================
+    // CLUB ROSTER (CREATOR & HOST MANAGED; VIEW-ONLY FOR MEMBERS)
+    // =========================================================================
+    let activeRosterClubId = null;
+    let clubRosterByClub = {}; // { [clubId]: Array<member> }
+    let rosterLoading = false;
+    let rosterErrorMsg = '';
+    let editingRosterMemberId = null;
+    let pendingDeleteRosterId = null;
+    let rosterSearchQuery = '';
+
+    function getClubById(clubId) {
+      if (!clubId) return null;
+      return clubsCache.find(c => c.id === clubId) || (selectedClub && selectedClub.id === clubId ? { id: selectedClub.id, name: selectedClub.name, hosts: [] } : null);
+    }
+
+    function canManageClubRoster(clubId, user = currentAuthUser) {
+      if (!clubId || !user || !user.email) return false;
+      const email = user.email.trim().toLowerCase();
+      if (email === CREATOR_EMAIL) return true;
+      const club = clubsCache.find(c => c.id === clubId);
+      if (club) {
+        return (club.hosts || []).some(h => String(h.email || '').trim().toLowerCase() === email);
+      }
+      if (selectedClub && selectedClub.id === clubId) {
+        return selectedClub.role === 'Creator' || selectedClub.role === 'Host';
+      }
+      return false;
+    }
+
+    function getMemberRoleBadgeForClub(member, clubId) {
+      const email = String(member?.email || '').trim().toLowerCase();
+      if (!email) return '';
+      if (email === CREATOR_EMAIL) {
+        return '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">Creator</span>';
+      }
+      const club = clubsCache.find(c => c.id === clubId);
+      if (club && (club.hosts || []).some(h => String(h.email || '').trim().toLowerCase() === email)) {
+        return '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0">Host</span>';
+      }
+      return '';
+    }
+
+    function isRosterMemberInSession(member) {
+      const displayName = (member.nickname || member.name || '').trim().toLowerCase();
+      return state.players.some(p =>
+        (p.rosterId && p.rosterId === member.id) ||
+        (!p.rosterId && displayName && p.name.trim().toLowerCase() === displayName)
+      );
+    }
+
+    function addRosterMemberToSession(member) {
+      const displayName = (member.nickname || member.name || '').trim();
+      if (!displayName) return false;
+      if (isRosterMemberInSession(member)) {
+        showToast(`"${displayName}" is already in this session.`);
+        return false;
+      }
+      const validKeys = getSquadKeys();
+      const chosenSquad = validKeys[state.players.length % Math.max(2, state.squadCount || 2)];
+      state.players.push({
+        id: uid(),
+        rosterId: member.id,
+        name: displayName,
+        squad: chosenSquad,
+        gender: member.gender === 'F' ? 'F' : 'M',
+        active: true,
+        reserve: false,
+        played: 0,
+        satOut: 0,
+        points: 0,
+        wins: 0
+      });
+      saveState();
+      render();
+      showToast(`Added "${displayName}" from Club Roster.`);
+      return true;
+    }
+
+    async function refreshClubRoster(clubId) {
+      if (!clubId || !window.vamosFirebase || !window.vamosFirebase.isReady()) return;
+      rosterLoading = true;
+      rosterErrorMsg = '';
+      renderClubRosterCard();
+      if (activeRosterClubId === clubId) renderClubRosterModal();
+      try {
+        clubRosterByClub[clubId] = await window.vamosFirebase.loadClubRoster(clubId);
+      } catch (err) {
+        console.error('Failed to load club roster:', err);
+        rosterErrorMsg = err?.code === 'PERMISSION_DENIED'
+          ? 'Permission denied loading roster. Check Firebase Realtime Database Rules.'
+          : (err?.message || 'Could not load club roster.');
+      } finally {
+        rosterLoading = false;
+        renderClubRosterCard();
+        if (activeRosterClubId === clubId) renderClubRosterModal();
+      }
+    }
+
+    function renderClubRosterCard() {
+      const card = document.getElementById('club-roster-card');
+      if (!card) return;
+      if (!selectedClub || isSharedView || isCoHostDevice) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      const titleEl = document.getElementById('club-roster-card-title');
+      const roleEl = document.getElementById('club-roster-role-badge');
+      const btnLabel = document.getElementById('btn-open-club-roster-label');
+      const subEl = document.getElementById('club-roster-card-sub');
+      const chipsEl = document.getElementById('club-roster-quick-picks');
+
+      const canEdit = canManageClubRoster(selectedClub.id);
+      const role = isCreatorUser(currentAuthUser) ? 'Creator' : (canEdit ? 'Host' : 'Member');
+      titleEl.textContent = `${selectedClub.name} Roster`;
+      roleEl.innerHTML = getRoleBadgeHtml(role);
+      btnLabel.textContent = canEdit ? 'Manage Roster' : 'View Roster';
+
+      const members = clubRosterByClub[selectedClub.id] || [];
+      if (rosterLoading && !members.length) {
+        chipsEl.innerHTML = '<span class="text-[11px] text-slate-400">Loading saved members...</span>';
+        return;
+      }
+      if (!members.length) {
+        subEl.textContent = canEdit
+          ? 'No saved members yet. Tap Manage Roster to add your club players.'
+          : 'No saved members in this club yet.';
+        chipsEl.innerHTML = '';
+        return;
+      }
+      subEl.textContent = `${members.length} saved member${members.length === 1 ? '' : 's'} · Tap to add to today\'s session`;
+      chipsEl.innerHTML = members.slice(0, 18).map(m => {
+        const displayName = m.nickname || m.name;
+        const added = isRosterMemberInSession(m);
+        const roleTag = getMemberRoleBadgeForClub(m, selectedClub.id);
+        return `
+          <button type="button" data-quick-add-roster="${escapeHtml(m.id)}" ${added ? 'disabled' : ''} class="btn-quick-add-roster inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition ${added ? 'bg-emerald-50 border-emerald-200 text-emerald-700 opacity-75 cursor-default' : 'bg-slate-50 hover:bg-emerald-50 border-slate-200 hover:border-emerald-300 text-slate-800'}">
+            <span>${added ? '✓' : '+'}</span>
+            <span>${escapeHtml(displayName)}</span>
+            <span class="text-[10px] font-semibold ${m.gender === 'F' ? 'text-pink-600' : 'text-sky-600'}">${m.gender}</span>
+            ${roleTag}
+          </button>
+        `;
+      }).join('') + (members.length > 18 ? `<span class="text-[11px] text-slate-400 self-center px-1">+${members.length - 18} more in Roster</span>` : '');
+    }
+
+    function openClubRosterModal(clubId) {
+      if (!clubId) return;
+      activeRosterClubId = clubId;
+      editingRosterMemberId = null;
+      pendingDeleteRosterId = null;
+      rosterSearchQuery = '';
+      const searchInput = document.getElementById('input-roster-search');
+      if (searchInput) searchInput.value = '';
+      resetRosterForm();
+      const modal = document.getElementById('modal-club-roster');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderClubRosterModal();
+      refreshClubRoster(clubId);
+    }
+
+    function closeClubRosterModal() {
+      const modal = document.getElementById('modal-club-roster');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeRosterClubId = null;
+      editingRosterMemberId = null;
+      pendingDeleteRosterId = null;
+    }
+
+    function resetRosterForm() {
+      editingRosterMemberId = null;
+      const formTitle = document.getElementById('roster-form-title');
+      const submitBtn = document.getElementById('btn-roster-submit');
+      const cancelBtn = document.getElementById('btn-roster-cancel-edit');
+      const nameIn = document.getElementById('input-roster-name');
+      const nickIn = document.getElementById('input-roster-nickname');
+      const genSel = document.getElementById('select-roster-gender');
+      const emailIn = document.getElementById('input-roster-email');
+      if (formTitle) formTitle.textContent = 'Add Club Member';
+      if (submitBtn) submitBtn.textContent = '+ Add Member';
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+      if (nameIn) nameIn.value = '';
+      if (nickIn) nickIn.value = '';
+      if (genSel) genSel.value = 'M';
+      if (emailIn) emailIn.value = '';
+    }
+
+    function renderClubRosterModal() {
+      const clubId = activeRosterClubId;
+      if (!clubId) return;
+      const club = getClubById(clubId);
+      const canEdit = canManageClubRoster(clubId);
+      const role = isCreatorUser(currentAuthUser) ? 'Creator' : (canEdit ? 'Host' : 'Member');
+
+      document.getElementById('roster-modal-title').textContent = club ? `${club.name} — Roster` : 'Club Roster';
+      document.getElementById('roster-modal-role-badge').innerHTML = getRoleBadgeHtml(role);
+      document.getElementById('form-roster-member').classList.toggle('hidden', !canEdit);
+      document.getElementById('roster-readonly-note').classList.toggle('hidden', canEdit);
+
+      const errBox = document.getElementById('roster-error-box');
+      if (rosterErrorMsg) {
+        errBox.textContent = rosterErrorMsg;
+        errBox.classList.remove('hidden');
+      } else {
+        errBox.classList.add('hidden');
+      }
+
+      const listEl = document.getElementById('roster-members-list');
+      if (rosterLoading && !(clubRosterByClub[clubId] || []).length) {
+        listEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Loading roster...</div>';
+        return;
+      }
+
+      const allMembers = clubRosterByClub[clubId] || [];
+      const q = rosterSearchQuery.trim().toLowerCase();
+      const filtered = q
+        ? allMembers.filter(m =>
+            (m.name || '').toLowerCase().includes(q) ||
+            (m.nickname || '').toLowerCase().includes(q) ||
+            (m.email || '').toLowerCase().includes(q)
+          )
+        : allMembers;
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">${allMembers.length ? 'No matching members found.' : 'No club members yet.'}</div>`;
+        return;
+      }
+
+      const inActiveSession = Boolean(state.sessionMeta && state.sessionMeta.initialized && selectedClub && selectedClub.id === clubId);
+
+      listEl.innerHTML = filtered.map(m => {
+        const displayName = m.nickname || m.name;
+        const hasDistinctNick = m.nickname && m.nickname.toLowerCase() !== m.name.toLowerCase();
+        const roleTag = getMemberRoleBadgeForClub(m, clubId);
+        const added = inActiveSession && isRosterMemberInSession(m);
+        const isPendingDel = pendingDeleteRosterId === m.id;
+        return `
+          <div class="rounded-xl border border-slate-200 p-2.5 flex items-center justify-between gap-2 bg-white">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(displayName)}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold ${m.gender === 'F' ? 'bg-pink-50 text-pink-700 border border-pink-200' : 'bg-sky-50 text-sky-700 border border-sky-200'}">${m.gender}</span>
+                ${roleTag}
+              </div>
+              ${hasDistinctNick ? `<div class="text-[10px] text-slate-500">Full name: ${escapeHtml(m.name)}</div>` : ''}
+              ${m.email ? `<div class="text-[10px] text-slate-400 truncate">${escapeHtml(m.email)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${inActiveSession
+                ? `<button type="button" data-roster-add-session="${escapeHtml(m.id)}" ${added ? 'disabled' : ''} class="btn-roster-add-session px-2 py-1 rounded-lg text-[10px] font-bold transition ${added ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">${added ? 'Added' : '+ Session'}</button>`
+                : ''
+              }
+              ${canEdit ? (isPendingDel
+                ? `<button type="button" data-confirm-delete-roster="${escapeHtml(m.id)}" class="btn-confirm-delete-roster px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold">Del</button>
+                   <button type="button" class="btn-cancel-delete-roster px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-bold">No</button>`
+                : `<button type="button" data-edit-roster="${escapeHtml(m.id)}" class="btn-edit-roster px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">Edit</button>
+                   <button type="button" data-ask-delete-roster="${escapeHtml(m.id)}" class="btn-ask-delete-roster px-1.5 py-1 rounded-lg text-rose-500 hover:bg-rose-50 text-xs font-bold">✕</button>`
+              ) : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function wireClubRosterEvents() {
+      const openBtn = document.getElementById('btn-open-club-roster');
+      if (openBtn) {
+        openBtn.addEventListener('click', () => {
+          if (selectedClub) openClubRosterModal(selectedClub.id);
+        });
+      }
+      document.getElementById('btn-close-club-roster').addEventListener('click', closeClubRosterModal);
+      document.getElementById('modal-club-roster').addEventListener('click', e => {
+        if (e.target.id === 'modal-club-roster') closeClubRosterModal();
+      });
+      document.getElementById('btn-roster-cancel-edit').addEventListener('click', resetRosterForm);
+      document.getElementById('input-roster-search').addEventListener('input', e => {
+        rosterSearchQuery = e.target.value || '';
+        renderClubRosterModal();
+      });
+
+      document.getElementById('club-roster-quick-picks').addEventListener('click', e => {
+        const btn = e.target.closest('.btn-quick-add-roster');
+        if (!btn || !selectedClub) return;
+        const member = (clubRosterByClub[selectedClub.id] || []).find(m => m.id === btn.dataset.quickAddRoster);
+        if (member) addRosterMemberToSession(member);
+      });
+
+      document.getElementById('form-roster-member').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!activeRosterClubId || !window.vamosFirebase) return;
+        const name = document.getElementById('input-roster-name').value.trim();
+        const nickname = document.getElementById('input-roster-nickname').value.trim();
+        const gender = document.getElementById('select-roster-gender').value === 'F' ? 'F' : 'M';
+        const email = document.getElementById('input-roster-email').value.trim().toLowerCase();
+        if (!name) return;
+
+        const existing = editingRosterMemberId
+          ? (clubRosterByClub[activeRosterClubId] || []).find(m => m.id === editingRosterMemberId)
+          : null;
+
+        try {
+          await window.vamosFirebase.saveClubRosterMember(activeRosterClubId, editingRosterMemberId, {
+            name,
+            nickname,
+            gender,
+            email,
+            createdAt: existing?.createdAt
+          });
+          showToast(editingRosterMemberId ? `Updated "${nickname || name}".` : `Added "${nickname || name}" to roster.`);
+          resetRosterForm();
+          await refreshClubRoster(activeRosterClubId);
+        } catch (err) {
+          rosterErrorMsg = err?.message || 'Failed to save member.';
+          renderClubRosterModal();
+        }
+      });
+
+      document.getElementById('roster-members-list').addEventListener('click', async e => {
+        const clubId = activeRosterClubId;
+        if (!clubId) return;
+        const members = clubRosterByClub[clubId] || [];
+
+        const addSessBtn = e.target.closest('.btn-roster-add-session');
+        if (addSessBtn) {
+          const member = members.find(m => m.id === addSessBtn.dataset.rosterAddSession);
+          if (member) {
+            addRosterMemberToSession(member);
+            renderClubRosterModal();
+          }
+          return;
+        }
+
+        const editBtn = e.target.closest('.btn-edit-roster');
+        if (editBtn) {
+          const member = members.find(m => m.id === editBtn.dataset.editRoster);
+          if (!member) return;
+          editingRosterMemberId = member.id;
+          document.getElementById('roster-form-title').textContent = `Edit Member: ${member.nickname || member.name}`;
+          document.getElementById('btn-roster-submit').textContent = 'Save Changes';
+          document.getElementById('btn-roster-cancel-edit').classList.remove('hidden');
+          document.getElementById('input-roster-name').value = member.name || '';
+          document.getElementById('input-roster-nickname').value = member.nickname || '';
+          document.getElementById('select-roster-gender').value = member.gender === 'F' ? 'F' : 'M';
+          document.getElementById('input-roster-email').value = member.email || '';
+          document.getElementById('input-roster-name').focus();
+          return;
+        }
+
+        const askDel = e.target.closest('.btn-ask-delete-roster');
+        if (askDel) {
+          pendingDeleteRosterId = askDel.dataset.askDeleteRoster;
+          renderClubRosterModal();
+          return;
+        }
+
+        const cancelDel = e.target.closest('.btn-cancel-delete-roster');
+        if (cancelDel) {
+          pendingDeleteRosterId = null;
+          renderClubRosterModal();
+          return;
+        }
+
+        const confirmDel = e.target.closest('.btn-confirm-delete-roster');
+        if (confirmDel) {
+          const mid = confirmDel.dataset.confirmDeleteRoster;
+          try {
+            await window.vamosFirebase.deleteClubRosterMember(clubId, mid);
+            pendingDeleteRosterId = null;
+            if (editingRosterMemberId === mid) resetRosterForm();
+            showToast('Member removed from roster.');
+            await refreshClubRoster(clubId);
+          } catch (err) {
+            rosterErrorMsg = err?.message || 'Failed to delete member.';
+            renderClubRosterModal();
+          }
+        }
+      });
     }
 
     // Init
@@ -7493,6 +8025,7 @@
         syncUrlSessionParam();
       }
       wireAuthEvents();
+      wireClubRosterEvents();
       render();
       setInterval(tickTimers, 1000);
       setInterval(pollCoHostSync, 3500);
